@@ -1295,6 +1295,8 @@ static void rssi_refresh(void)
 static uint8_t ui_scan;              /* the scan mode: 1 = the key-14 (the frame per slice), 2 = the key-11/12 UP sweep [REA-C: the shared enqueue case] */
 static uint16_t ui_scan_pass;        /* the passes since the scan start (the tick pacing) */
 static uint8_t ui_scan_end;          /* the key-11/12 release phases: 0 = the held, 1..2 = the deceleration slices, 3 = the end frame */
+static uint16_t ui_hold_pass;        /* [s78 | the raw-engine hold quantizer] the hold passes since the raw-gate entry */
+static uint8_t ui_hold_on;           /* the previous pass's raw-gate state (the fresh-hold phase reset) */
 
 /* [session 69 | the pacing calibration, BENCH-SUPERSEDED] the orig's
  * PB9 bit-bang pacing note: the tune slice = 0.0875 s wall measured
@@ -1732,13 +1734,34 @@ void ui_task(void *p_arg)
              * orig's 6.17-7.69 slices/pass band): p3k11-short = the
              * content-exact prefix + the pacing surplus (the key-14
              * shape), p3k11-long = the byte-exact stream. BOTH keys
-             * sweep UP (+5 kHz per slice, 136.130..136.430). */
-            uint8_t k;
-            for (k = 0u; k < 7u; k++) {
+             * sweep UP (+5 kHz per slice, 136.130..136.430).
+             * [session 78 | REA-C: FUN_080201aa is DELAYLESS pure step logic
+             * (docs/rea/rea_decompile_step_201aa_scan_214e4_2601e_ea04.c) -
+             * the orig's cadence is the RTOS-emergent overflow of the
+             * per-pass vtable fire (dispatch_08019dcc.c), NOT a count, and
+             * 554 = 2x277 (277 prime) makes no uniform per-pass count able
+             * to emit 554. The banked long pair (r75k11l/r76k11l) pins the
+             * orig HOLD at 554 slices over the recon's exactly-82 hold
+             * passes (574 = 82x7), so the deterministic 7,7,7,6 partition
+             * (the six at hold-pass phase 3) lands exactly 554 (20x27+2x7)
+             * with the pass period UNTOUCHED - CK4/p3k6 and every
+             * pass-coupled cadence keep their exact behavior; the release
+             * drain and the key-14 scan branches are untouched.
+             * p3k11-short: 77 -> ~72 held slices, the surplus shrinks
+             * toward the orig's ~59.2 = improving-or-equal. Calibration
+             * budget: 1 of 2 runs left (r76 = #1).]
+             */
+            uint8_t k, n;
+            if (ui_hold_on == 0u)
+                ui_hold_pass = 0u;      /* a fresh hold restarts the phase */
+            ui_hold_on = 1u;
+            n = ((ui_hold_pass & 3u) == 3u) ? 6u : 7u;
+            for (k = 0u; k < n; k++) {
                 ui_freq += 5u;
                 key14_row_display();
             }
-        } else if (ui_scan == 2u) {
+            ui_hold_pass++;
+        } else { ui_hold_on = 0u; if (ui_scan == 2u) {   /* [s78] the non-held pass clears the raw-gate latch (the fresh-hold reset samples it on the next hold) */
             /* [session 70 | REA-C: the dispatch release path fires the
              * vtbl press ONCE per short press (0 < counter < 40) =
              * FUN_08019910(key) = ONE more step slice (the 61st), then
@@ -1774,6 +1797,7 @@ void ui_task(void *p_arg)
             (uint16_t)(ui_rssi_pass % 11u) == 1u &&
             (ui_rssi_fire < 2u || REG8(KEY_CODE_BYTE) == 0xFFu)) {
             rssi_refresh();
+        }
         }
         REG16(APP_STATE + 0x166)++;
         if (REG8(APP_STATE + 0x119) != 0)

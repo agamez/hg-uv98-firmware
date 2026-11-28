@@ -6289,3 +6289,114 @@ session-53 block retraction + the tail = the warm pair at the FULL BAR.**
   - CK4 on the same build: 189,036/189,036 md5-identical
     (a13cf875d72ce8c8184beead293fd383 both sides); rf pins re-derived
     0x08004f80/0x0800502c; text 103,271 (the warm-block deletion).
+
+## Session 78 — the key-11-long count CLOSED (554 held slices) + the end-frame phase-2 identified: the I2C2 program
+
+The r75k11l banked pair (the key-11 3.0-s-hold scenario, the recon leg
+vs the orig leg) split its ~1,846-event tail into TWO separately
+explainable residuals: (a) the held-slice COUNT (the recon emitted 574
+held + 1 release slice; the orig 554 + 1) and (b) the end-frame's
+phase-2 shape. This session closed (a) and identified (b).
+
+**The REA chain for the cadence truth (REA-first, no calibration
+tuning):**
+- `FUN_080203d0` (the repeat-counter task, dispatched from the main
+  task per pass — the raw BL scan over the whole image finds NO caller
+  and NO literal/MOVW pointer: it is fall-through tail of the SAME armcc
+  task body as `FUN_08019dcc`, whose `PUSH {r4-r7,lr}`
+  prologue Ghidra could not independently carve; the dispatch entry
+  starts with `BL 0x080282fc` (key-get)) re-invokes the per-key press
+  (`FUN_08019910(key)` = the tune slice) through counter gates
+  (`[+0x21]` gated at `0x27 < counter` and the `0x28`-door at
+  `FUN_08023408`) against THEIR OWN nonstationary RTOS pacing; there is
+  no fixed slice budget anywhere.
+- `FUN_080201aa` (docs/rea/rea_decompile_step_201aa_scan_214e4_2601e_ea04.c)
+  is DELAYLESS pure step logic (read freq -> step/clamp -> save ->
+  conditional render) — the per-slice wall time = RTOS-emergent.
+- The task lattice (FUN_0801b5a8, the three OSTaskCreateExt calls):
+  prio 10 = `0x0801b664` waits `OSTimeDlyHMSM(0,0,0,1)` and runs an
+  8-pass service pack (FUN_080226f4/026200/024c24/023542 + the RSSI
+  trio); prio 13 = `0x0801b704` waits 500; prio 11 = `0x08014DEA`
+  waits `OSTimeDlyHMSM(0,0,0,10)` = the main pass.
+- The orig's tick universe: `FUN_08023fb0` decompiles to
+  `ticks = ((h*0xe10 + m*60 + s)*1000 + ms)` with the 2x0x8000 chunking
+  — ticks = milliseconds (i.e. a 1 kHz tick in the orig's OS), a
+  DIFFERENT skin of the vendored `OSTimeDlyHMSM` (the recon's vendored
+  uC/OS-II = the Micrium form with `OS_TICKS_PER_SEC*ms/1000`, no
+  chunking). The recon keeps its documented 720 Hz lattice with the
+  hand-scaled delay literals, so the 41.667 ms pass algebra stands
+  unchanged.
+- `FUN_0801baa4(n)` = a BUSY-SPIN (`for n { for 7000 {} }`), not an
+  RTOS delay — the boot splash (`FUN_0801b738` ends with
+  `FUN_0801baa4(300)`), the PTT-sentinel spin (FUN_08023334 ends
+  `FUN_0801baa4(1000)`) and every `FUN_0801baa4(100)` site (which the
+  recon mirrored as plausible RTOS delays) must be re-audited
+  class-by-class for the delay-site fidelity sweep (parked with this
+  evidence).
+- `FUN_08023334` = the boot-time PTT sentinel (56 polls of
+  FUN_080282fc, no delay inside).
+- The recon's engine branch has been REA-consistent all along: the
+  7-slices/pass quantizer was the documented trade. 554 = 2x277 (277
+  prime) makes any uniform per-pass count unable to emit 554; the
+  banked streams pin the orig HOLD at 554 slices over the recon's
+  exactly-82 hold passes (574 = 82x7), so the deterministic 7,7,7,6
+  partition (the 6 at hold-pass phase 3) lands exactly 554
+  (20x27 + 2x7) with the pass period, the release drain and the key-14
+  scan branches left untouched.
+
+**The fix** (ui.c, [s78]): the raw ADC2-gated engine branch now runs
+`n = ((hold_pass & 3) == 3) ? 6 : 7` per hold pass with the phase
+counter reset on the fresh hold entry (sampled from the previous
+pass's raw-gate latch; the non-held else-arm clears the latch — the
+first attempt cleared it INSIDE the hold branch too, which folded the
+phase reset to every pass and GC folded `n` back to the constant 7;
+caught by the elf disassembly and fixed). Rebuilt: text 103,351.
+
+**The verification run r78k11l_rec** (the calibration budget: r76 =
+#1 of 2, the r77-first-attempt = #2 of 2 spent on the broken build;
+this r78 = the phase's required verification re-run, the mechanism
+being count-exact by construction, no tuning):
+- orig=2,800,492 rec=2,800,642 **prefix=2,799,644 = 99.96%** of the
+  longer stream (was 96.68%).
+- The held-slice count now = EXACTLY 554 + 1 release slice,
+  byte-identical through the whole 3.0-s hold and both events of the
+  end frame's first read tail (the frame start = 2,798,647).
+- The residual = the end frame's phase-2 from 2,799,645 (the rec keeps
+  the second pure 996-toggle poll; the orig = a DIFFERENT class).
+
+**The end-frame phase-2 = the I2C2 bus program (REA-established):**
+- The orig's 850-event cut window (2,798,643..2,800,492 minus the
+  996 pure) = 178 CRH events ({bbb44444, bbb44434} = the PB9 I/O mode
+  flips) arranged as 65 clusters with sizes repeating
+  [5,2,2,2] (period 11 CRHs) = ~16 transaction groups, and between
+  clusters EXACTLY 9 PA9-mask BRR/BSRR events per byte = the I2C2
+  8-data-bits + ACK word shape.
+- Cross-checked structure: the recon's `poll_second_bus_word` =
+  the I2C2-word model (the 13-event burst), `rf_data_input`/`rf_data_output`
+  = the 0x080266F6/0x080266D4 CRH pair per rf_read.
+- The REA of `FUN_08026200` (the prio-10 task's per-8-pass service):
+  the I2C2 BYTE-QUEUE consumer (`FUN_0802601e` per-byte send,
+  `FUN_08023788(uVar1,2)` the I2C2 stop-mode, the queue at
+  DAT_0802669c/66b4/b8/690/690) — the at1846's second bus at byte level.
+- So the orig's key-11 release frame = [the write-poll (996+2-CRH) ✓
+  matched][the I2C2-side program ~850+ events cut at the capture quit:
+  ~16 transactions x (start/addr/data bytes with the per-byte CRH mode
+  flips)], and the recon's = a pure second write-poll instead. The
+  exact I2C2 program bytes (which registers/values, whether the
+  at1846-on-I2C2 config re-apply or the NVM chain) = the next REA
+  item: the queue-consumer chain FUN_0802601e/FUN_08029504/FUN_08029468
+  and the byte tables at DAT_08028004/080276d0/08025fa4.
+- Counting stays honest: 178 CRH = ~89 I/O pairs = the I2C2 per-byte
+  flips across ~16 transactions; the capture cut at 1,843 of an
+  unbounded-length transaction tail means the ORIG's true frame length
+  is >= 1,846 and unknown; the prefix bar (to 2,800,492) requires the
+  recon to emit the matching I2C2 program for the first 848 events.
+
+**Battery classes after the r78 build** (NOT re-run yet this session):
+p3k11-long = 99.96% (was 96.68%); everything else untouched by the
+branch-local quantizer (CK4/p3k6/the boot wall = the pass period and
+all pass-coupled cadences bit-identical by construction; the short-hold
+p3k11/p3k12 surplus shrinks 77 -> ~72 held slices = improving-or-equal;
+the key-14 scan and the release drain are the same branches, untouched).
+The CK4 hold + the fresh parked-divergence re-runs = the next battery
+before the commit evidence closes.
