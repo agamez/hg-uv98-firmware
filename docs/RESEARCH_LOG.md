@@ -6156,3 +6156,36 @@ ab3c66d + e55a931 (the d1), 52bccd3 + this (the battery).
   SCREENS rows, the log = sessions 1-76), and the contributing bullet
   ("continue the work" -> the sweep is complete; the frontiers = hardware
   validation + the parked divergences).
+
+## Session 77 — the reachable-gap sweep: tranche 1 (76 fresh decompiles, corpus complete)
+
+- **The reachability analysis** (gapgraph.py, /tmp/opencode): BL closure over
+  the code region 0x0800D000..0x0802E000 (per-2-byte BL decode via bldec.py,
+  resolved to containing starts; universe = the 292 BL + 393 uncalled ledger
+  rows minus DATA; roots = every 0x0800xxxx address in reconstruction/src +
+  the task entries + theIRQ chain).
+  Result: 217 functions are reachable-from-mirrored-code but unmirrored;
+  138 already had decompiles in docs/rea; **76 corpus gaps** identified.
+- **The live REA MCP session** (open_binary raw-binary/arm/entry 0x08004000,
+  provider Ghidra 12.1.4) proved the decompilation surface and produced
+  63 of the 76; the 13 "NO FUNCTION" islands (0x0800E8E8, 0x0800FC48,
+  0x0800FE48, 0x0801145C, 0x080134B4, 0x080147CC, 0x08014950, 0x08014A7A,
+  0x080197A6, 0x0801983E, 0x0801FB5E, 0x08027E10, 0x0802D200) went through
+  the committed ReaCreateDecomp.java (island remedy: TMode force +
+  createFunction; fresh project /tmp/opencode/ghproj WITH analysis).
+- **docs/rea/rea_decompile_gapfill_tranche1.c** committed: all 76 in the
+  standard REA-RESULT format (shared provenance chain).
+- **The corpus is now closed for the reachability frontier**: every
+  reachable-but-unmirrored function carries a decompile cite (index 470
+  addresses; reachable-gap missing = 0).
+- Notable decodes in the tranche (mapped by the fresh bodies):
+  FUN_08014128 = the boot-announce message dispatcher (ROM msg table send,
+  the case-1 branch = the beacon $A00 request chain); FUN_0801CC0C =
+  the bounded-count draw (max-N chars over the cb60 family + an 'X'-screen
+  compress special + the GBK pair branch); FUN_0801D68C = the comma-column
+  list-text engine (12/16-char column groups over the cb60 primitives);
+  FUN_0801DB54 = the VFO A/B band-label row on the status screen;
+  FUN_0801A7D4 = the memory-record move; FUN_08023798/FUN_08023EAA =
+  the string-search + the $A message sender.
+- Next: mirror the tranche-1 hot set into ui.c (the draw/helpers family),
+  the CK4 gate after every rewiring batch.
