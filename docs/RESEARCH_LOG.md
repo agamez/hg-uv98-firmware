@@ -6189,3 +6189,47 @@ ab3c66d + e55a931 (the d1), 52bccd3 + this (the battery).
   the string-search + the $A message sender.
 - Next: mirror the tranche-1 hot set into ui.c (the draw/helpers family),
   the CK4 gate after every rewiring batch.
+
+## Session 77 (cont. 2) — the warm scan-gap DECODED and closed: 52.30% -> 88.13%
+
+- **The stream decode** (warm_orig.stream vs warm_rec.stream, the
+  transaction-level via decode_i2c.py's BYTE grammar): the warm boot's
+  EE census = prelude reads ev 90,775..90,983 (0F D0 / 08 00 / 08 10),
+  ONE settings save ev 91,087..95,115 (the 77 byte-writes 0x0A00..0x0A4C),
+  the slot-read LOOP ev 95,168..103,042 (128 two-byte reads at
+  0x02 + 0x10*ch, ch=1..128, ending 0x07F2), the eight tails
+  (0F CD/CF/B0/90, 1F CD/CF/B0/90 — the same 0x0F/0x1F-class family as
+  the fresh scan's, in the same order), then per status build FOUR
+  reads = [the post-fill pair][the row-A read][the row-B read].
+- **The recon's warm defect** (before this slice): it re-ran the FULL
+  fresh-scan shape on the second boot = THREE saves + the interleaved
+  VFO W16 writes (404 A0-txs vs the orig's 218) — every
+  untouched-by-bench channel; the divergence at 95,256 = the fresh
+  shape's W(0x0000,0x00) vs the orig's R(0x0012).
+- **Fix 1 — ui_screen0_scan warm branch**: W77#1, then the lean slot
+  loop (128 two-byte reads), NO interleaved VFO writes, NO second/third
+  save; the fresh branch = unchanged (the CK4-class gate re-verified).
+- **Fix 2 — the VFO-A record reference**: BOTH the post-fill pair's
+  first read AND the row-A read = the warm-conditional
+  (ui_ee_warm ? 0x0010 : 0x0800); the row-B read = 0x0810 always (both
+  classes). Evidence: the warm stream's build reads = (00,10)@132,845,
+  (08,10)@132,949 = the pair; (00,10)@151,829 = the row-A;
+  (08,10)@160,208 = the row-B; the fresh's = (08,00)/(08,10) pair
+  (b1ck4 ev 152,903/153,007) + (08,00) row-A + (08,10) row-B.
+- **The harness results**: the leg reproduction (p3-key13 save then the
+  5-s warmboot pair without the EE wipe) = the ORIG 168,978/168,978
+  byte-identical to the banked warm_orig.stream (the reproduce-class
+  gate ✓). The recon pair = prefix 95,255 -> 132,860 (after fix 1) ->
+  151,822 (after fix 2) of 172,262 = **88.13%**; the I2C op-tape now
+  byte-ALIGNs across the whole boot except ONE op-position shift.
+- **CK4 (the strictest gate) re-verified after each edit**: 189,036/
+  189,036 = 100.00% md5-identical on both the scan-branch and the
+  row-A-conditional builds (the pins 0x08004f80/0x0800502c unchanged;
+  text 103,355 the comments+branch load only).
+- **PARKED with evidence**: the residual = ~655 display-bus events the
+  recon emits before its row-A read (the orig's row-read lands at ev
+  151,823, the recon's at 152,478 — the archive op AND address now
+  identical, only the ORDER shifted). The delta = a cell-level
+  order/count item inside the row-era display work (the row-A build
+  path draws ~655 extra events on the warm boot) = the next slice's
+  first item (the row-era order model on the warm display side).

@@ -520,6 +520,18 @@ static void ui_screen0_scan(void)
         eeprom_read(0x0800u, 0x10u, blk);
         eeprom_read(0x0810u, 0x10u, blk);
         eeprom_write(0x0A00u, 0x4Du, (void *)SETTINGS_CTX);
+        if (ui_ee_warm) {
+            /* [session 77 | RE-decoded from the warm-harness streams] the
+             * warm restore = the lean slot loop ONLY: 128 two-byte reads
+             * at 0x02 + 0x10*ch (ch=1..128, ending 0x07F2), NO interleaved
+             * VFO writes and NO second/third save. Evidence: warm_orig
+             * A0-tx census 218 = boot 1 + save 77 + loop 128 + tails 8 +
+             * build 4 (exact); the divergence at ev 95,256 = the recon's
+             * fresh-shape W16@0x0000 vs the orig's R(0x0012). The tail
+             * reads below = common to both paths. */
+            for (uint32_t ch = 0u; ch < 0x80u; ch++)
+                eeprom_read((uint16_t)(0x0002u + ch * 0x10u), 2u, scanbuf);
+        } else {
         eeprom_read(0x0002u, 2u, scanbuf);                    /* ch 1  */
         eeprom_write(0x0000u, 0x10u, vfo_a_init);             /* VFO-A */
         eeprom_write(0x0A00u, 0x4Du, (void *)SETTINGS_CTX);
@@ -530,6 +542,7 @@ static void ui_screen0_scan(void)
         eeprom_write(0x0A00u, 0x4Du, (void *)SETTINGS_CTX);
         for (uint32_t ch = 3u; ch < 0x81u; ch++)
             eeprom_read((uint16_t)(ch * 0x10u - 0xEu), 2u, scanbuf);
+        }   /* the fresh path's else-close (the warm loop reuses the tail) */
         eeprom_read(0x0FCDu, 2u, blk);
         eeprom_read(0x0FCFu, 1u, blk);
         eeprom_read(0x0FB0u, 0x10u, blk);
@@ -689,10 +702,15 @@ static void ui_screen0_build(void)
 static void ui_screen0_body(void)
 {
     display_fill_rect(18u, 1u, 158u, 92u, 0xEFBEu);
-    {   /* [session 55] the 2x read16 burst @ODR#118,308 (0x0800 + 0x0810,
-         * the VFO A/B blocks) right after the content fill. */
+    {   /* [session 55 + session 77 warm decode] the 2x read16 burst
+         * @ODR#118,308 (the VFO A/B blocks). The FIRST record address =
+         * boot-state dependent: 0x0800 on the fresh boot (the factory
+         * defaults bank) vs 0x0010 on the warm boot (the saved VFO-A
+         * record — the warm slot loop restored into the 0x0010 region;
+         * the warm stream: (0x0010,0x0810) at ev 132,845/132, vs the
+         * fresh (0x0800,0x0810)). */
         uint8_t blk[16];
-        eeprom_read(0x0800u, 0x10u, blk);
+        eeprom_read(ui_ee_warm ? 0x0010u : 0x0800u, 0x10u, blk);
         eeprom_read(0x0810u, 0x10u, blk);
     }
     display_fill_rect(63u, 0u, 160u, 1u, 0x0000u);
@@ -751,8 +769,12 @@ static void ui_screen0_body(void)
     ui_draw_text(0x27u, 0x85u, "   ", 0u, 1u);
     {   /* [session 55/63] read16(0x0800) @ODR#137,739 — the VFO A block,
          * right before the first frequency row (0x1D) renders; the orig
-         * renders the row's digits FROM this block (session 63). */
-        eeprom_read(0x0800u, 0x10u, ui_vfo_blk_a);
+         * renders the row's digits FROM this block (session 63).
+         * [session 77 warm decode] the row-A instead = warm ? 0x0010
+         * : 0x0800 — the same record-reference conditional as the
+         * post-fill pair (the warm stream: R(0x0010) @151,829 vs the
+         * fresh R(0x0800) @137,739). */
+        eeprom_read(ui_ee_warm ? 0x0010u : 0x0800u, 0x10u, ui_vfo_blk_a);
         vfo_freq_row(0x1Du, ui_vfo_blk_a);
     }
     display_fill_rect(29u, 106u, 18u, 20u, 0xEFBE);;
