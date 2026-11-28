@@ -6468,3 +6468,45 @@ mixed classes; the fences cross-checked):**
   Zero rows carry a status outside the three classes; zero catch-alls;
   the §5.4 gate = zero unclassified rows + the §1 zone map covering the
   entire 273,303-B image.
+
+## Session 79 (cont.) — the p4 FINAL BATTERY on the final build (r79, text 103,351, commit lineage eaecd01/4ebf18d): every channel at its class
+
+The build = the committed r78 final (reconstruction/build/hguv98.elf, text
+103,351; the pins 0x08004f80/0x0800502c); NO source changes since eaecd01
+— the battery = pure verification on the pushed state. All runs sequential
+fresh (the shared pb_stream.log discipline), r79 run names.
+
+| channel | fresh result (r79) | class | verdict |
+|---|---|---|---|
+| CK4 | 189,036/189,036; md5 a13cf875d72ce8c8184beead293fd383 both sides | md5-identical | ✓ |
+| p3k6 | 303,907/303,907 = 100.00% | ✓ | |
+| key-13 short | 204,670/204,670 = 100.00% | exact | ✓ |
+| key-13 long | 204,670/204,670 = 100.00% | exact | ✓ |
+| warm pair (key-13 save leg + warmboot leg, EE preserved) | 168,978/168,978 = 100.00%; md5 8fb2a757861d6ce2c0fd6d3ae21b4b21 BOTH sides = the banked w77 bytes exactly | the parked warm residual stays CLOSED at the full bar | ✓ |
+| CK3 (the warm state) | 292/292 events ALL IDENTICAL (ck3cmp.py vs analysis/traces/ck3_rf_orig.txt) | ✓ | |
+| CK2 warm matrix | 490/490 observables (ck2mxcmp.py) | ✓ | |
+| CK2 fresh matrix | 490/490 observables | ✓ (the s72-F5 residual stays gone) | |
+| CK2 handshake | 1x $A00 TX burst each, content identical, fault echoes 0x00000000 both (the 0.8 s vs 0.99 s TX delta = the documented task-start/boot-flush class) | ✓ | |
+| key-1 | prefix 219,256 = 100% of the orig | ✓ | |
+| key-2 short | prefix 226,682 = 100% of the orig | ✓ | |
+| key-2 long | prefix 219,256 (the known harness-mislabel duplicate of the k1 scenario; identical numbers) | ✓ | |
+| key-3 short | prefix 226,682 = 100% of the orig | ✓ | |
+| key-3 long | prefix 219,256 (the mislabel duplicate) | ✓ | |
+| key-11 short | prefix 475,858 = 92.32%; the divergence point ev475,859 unchanged (the orig radio-vs-scan interleave class) | the post-p2 class (90.66 -> 92.32) improving-or-equal | ✓ |
+| key-11 long | prefix 2,799,644/2,800,492 = 99.96%; the held-slice count = exactly 554 + 1 release slice; the residual = the end-frame phase-2 (the orig's I2C2 bus program: 178 CRH bbb444xx PB9-SDA mode flips = ~89 I/O pairs over ~16 transaction groups, cut unbounded at the capture quit; the recon emits the pure second write-poll) — the documented REA-explained class, reproduced at the identical divergence point ev2,799,645 | the post-p2 class (96.68 -> 99.96), the residual REA-explained | ✓ |
+| key-12 short | prefix 191,564 = 37.16%; the divergence = ev191,565 (the parked key-12 first-slice content delta, unchanged) | the post-p2 class (36.50 -> 37.16) improving-or-equal | ✓ |
+| key-12 long | prefix 191,564 = 6.84%; the same divergence point | the post-p2 class (6.62 -> 6.84) | ✓ |
+| key-14 short | prefix 362,176 = 100% of the orig | ✓ | |
+| key-14 long | prefix 517,228 = 100% of the orig (the precise banked number) | ✓ | |
+
+**20/20 channels at their stated classes or better; zero regressions.**
+The two parked stream divergences: (a) the warm row-era order residual =
+CLOSED at the full bar (the fresh 100.00% warm pair); (b) the key-11-long
+tail = the held count CLOSED (554 exact) with the residual end-frame
+phase-2 REA-explained at the function-by-function structure level (the
+I2C2 byte-queue program; the recon's frame emits the pure write-poll —
+the unbounded-length transaction tail makes the orig's true frame length
+unknown past the capture cut; the prefix bar = the first 848 events
+matched ✓). The battery = VERIFICATION ONLY: no recorded-behavior dumps
+in reconstruction/src (zero src changes since eaecd01); the coverage
+ledger = the p3 state (4ebf18d, zero non-3-class rows).
