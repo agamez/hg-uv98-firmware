@@ -6233,3 +6233,59 @@ ab3c66d + e55a931 (the d1), 52bccd3 + this (the battery).
   order/count item inside the row-era display work (the row-A build
   path draws ~655 extra events on the warm boot) = the next slice's
   first item (the row-era order model on the warm display side).
+
+## Session 77 cont.3-5 — the w77 warm residual CLOSED (100.00%)
+
+**The window-order decode + the CH/002 block + the H/L source fix + the
+session-53 block retraction + the tail = the warm pair at the FULL BAR.**
+
+- **The residue decode (w77 window-extraction)**: the divergence at ev
+  151,823 was NOT an extra-hexes count but a 5-window ORDER flip +
+  content-gating. The rec-vs-orig body window lists (the 022a/022b/022c
+  window commands with their payloads, ev>132,800) = after the
+  reorder/ch fixes orig 82 == rec 82 param-and-payload byte-equal; the
+  warm orig = the fresh orig with EXACTLY the 5-cell group (the y=0x1D
+  pair + the y=0x27 triplet) moved from before the row-A read (fresh
+  ev 171,881..172,405) to after the 00-subs (warm ev 156,629..157,153)
+  — per the E2D0 branches: the fresh path = the blank erasure draws;
+  the warm path = the decompiled cc0c(0x1D,0x88,"CH",4) +
+  sprintf("%03d",ctx[0x41]) + cc0c(0x27,0x85,buf,4) (the inline string
+  0x0801E5C0 = "C","H"; the %03d source DAT_0801f150 -> 0x08045A5C).
+  Verified by the glyph bit-counts vs the streams' 0x0200/black-pixel
+  counts: C=14, H=22, '0'=14, '0'=14, '2'=12 (0x08014150 6x10 font).
+- **The H/L power-cell source fix**: the decompile tail
+  FUN_0801E5E0 -> FUN_0801f57c(0x32,0x16, *(byte*)(0x20004F94+0x0C)&1, 1)
+  = the FUN_0801F57C decompile: arg3==0 -> cb60 "L" @0x0801f734, else
+  "H" @0x0801f89c. The ring pointer 0x20004F94 gets its 16 bytes from
+  FUN_0801A7D4's a7d4(ch, ring) — the SAME EE record the recon reads
+  into ui_vfo_blk_a — so the selector = the read block's byte [0x0C]:
+  the recon's row-A H/L now draws `(ui_vfo_blk_a[0x0C]&1)?'H':'L'`
+  (warm: EE[0x001C] even -> 'L', the w77_orig cell @158,594 = 14 black
+  px vs the old ctx-sourced 'H' 22; fresh: EE[0x080C] odd -> 'H'
+  unchanged). The row-B mirror was already record-sourced (0x0801E7E4's
+  +0x2A = the EE[0x081C] byte) — the same principle, session 74.
+- **The session-53 warm display block RETRACTED entirely** (the
+  ui_ee_warm-gated (97,30,90,10) fill + (29,106,18,20) fill + the
+  "00"/"   " re-draws + the rxbars blit): the rec-vs-orig alignment
+  shows the current warm original emits NONE of them — the rec's final
+  8 windows = exactly that block and nothing more. Belongs to the
+  broken-EE capture era (same class as the window/1F/ee359 retractions);
+  the session-75 "display-side warm UI = unchanged" verdict corrected —
+  its radio-chain part stands. The rxbars 120-byte stream-extracted
+  bitmap retired with the block.
+- **The warm tail = the boot-end both-slot refresh (FUN_08022a98)**:
+  the orig-warm's final 1,996 events = 2 x 996 pure-BSRR/BRR-0x200 runs
+  (the SPI DATA bit per session 60), BIT-IDENTICAL to the fresh
+  b1ck4_orig 187,041..189,034 pair = 2 x (39 rf frames + gap + read).
+  The [s72] note ("the warm boot leaves the refresh
+  unconsumed-never-set") is retracted: ui.c's valid-magic (warm) branch
+  now sets rf_boot_refresh_pending = 1 as well, so the post-render gate
+  fires the same at1846s_rssi_poll(UHF) + (VHF) pair (the values = the
+  ctx VFO defaults, verified bit-equal).
+- **The battery**:
+  - the w77 warm pair (p3-key13 save leg + warmboot leg, EE preserved):
+    **orig=168,978 rec=168,978 prefix=168,978 = 100.00%** — the ENTIRE
+    warm stream byte-identical, the parked ~655-event residual CLOSED.
+  - CK4 on the same build: 189,036/189,036 md5-identical
+    (a13cf875d72ce8c8184beead293fd383 both sides); rf pins re-derived
+    0x08004f80/0x0800502c; text 103,271 (the warm-block deletion).

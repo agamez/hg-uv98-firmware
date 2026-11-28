@@ -350,12 +350,20 @@ void ui_boot_scene(void)
         ui_factory_reset((void *)SETTINGS_CTX);
         /* [s72] the fresh boot ends defaults-dirty: the boot-end both-slot
          * refresh (FUN_08022a98) is pending (see rf.c rf_boot_refresh_pending
-         * for the evidence chain). A warm boot loads the settings from the
-         * EE and leaves the refresh unconsumed-never-set. */
+         * for the evidence chain). */
         rf_boot_refresh_pending = 1u;
     }
     else {
         ui_ee_warm = 1u;   /* the valid-magic (warm) boot path        */
+        /* [session 77 cont.5 | the w77 tail] the warm boot fires the same
+         * boot-end both-slot refresh: the w77_orig tail 166,983..168,977
+         * = 2x 996-event at1846s_rssi_poll bursts, BIT-IDENTICAL to the
+         * fresh b1ck4_orig 187,041..189,034 pair — so the pending flag
+         * = set on BOTH boot paths (the earlier [s72] note "the warm
+         * boot leaves the refresh unconsumed-never-set" is retracted).
+         * The polls' values = the ctx VFO defaults (rf.c), identical
+         * across boots (verified by the bit equality). */
+        rf_boot_refresh_pending = 1u;
     }
     /* [session 61 | RECOVERED] the settings image lands 1:1 in the radio
      * context at 0x20004E68 (the ee-marker experiment p2-eemarker.resc:
@@ -765,8 +773,16 @@ static void ui_screen0_body(void)
      * spaces @0x080109AC family). The contiguous runs = one call each
      * (the cac0 +6 step); the order = the recorded event order. */
     ui_draw_text(0x12u, 0x85u, "APRS", 0u, 1u);
-    ui_draw_text(0x1Du, 0x88u, "  ", 0u, 1u);
-    ui_draw_text(0x27u, 0x85u, "   ", 0u, 1u);
+    if (ui_ee_warm == 0u) {
+        /* [fresh-only: the warm boot defers this block to after the "00"
+         * subs — the s77 continued.2 window-order decode: the warm orig =
+         * the fresh orig with this 5-cell group moved from before the
+         * row-A read (fresh ev 171,881..172,405) to after the 00-subs
+         * (warm ev 156,629..157,283); all 82 body windows otherwise in
+         * the same order.] */
+        ui_draw_text(0x1Du, 0x88u, "  ", 0u, 1u);
+        ui_draw_text(0x27u, 0x85u, "   ", 0u, 1u);
+    }
     {   /* [session 55/63] read16(0x0800) @ODR#137,739 — the VFO A block,
          * right before the first frequency row (0x1D) renders; the orig
          * renders the row's digits FROM this block (session 63).
@@ -786,6 +802,31 @@ static void ui_screen0_body(void)
      * wide-band indicator (the inline-string class, like the H/L pair
      * @0x0801f89c/0x0801f734), the contiguous 3-space run @0x05. */
     ui_draw_text(0x23u, 0x6Cu, "00", 0u, 3u);
+    if (ui_ee_warm) {
+        /* [session 77 cont.3 | the E2D0 else-branch decode] the deferred
+         * warm block at this position = NOT the fresh blanks: the
+         * original's warm branch draws the channel label "CH" (the
+         * inline string at 0x0801E5C0 = 'C','H') at (0x1D,0x88) — 2
+         * cells — and "%03d" of the channel pointer (SETTINGS_CTX+0x41
+         * = 2 after the save cycle -> "002") at (0x27,0x85) — 3 cells
+         * (the sprintf source = DAT_0801f150 -> 0x08045A5C "%03d").
+         * Evidence: the warm cells' payloads = 46 ef/be pairs + 14
+         * fg-black 0x0200 pairs (C), 38+22 (H), then 14/14/12 fg pixels
+         * ('0','0','2' — the 6x10 glyph bit counts), the fresh cells =
+         * all-bg pure pairs. The fresh's blank calls stay above in
+         * ui_draw_text form (the !ui_ee_warm branch). */
+        ui_draw_text(0x1Du, 0x88u, "CH", 0u, 1u);
+        {
+            char num[4];
+            uint32_t ch = REG8(SETTINGS_CTX + 0x41u);
+
+            num[0] = (char)('0' + (ch / 100u) % 10u);
+            num[1] = (char)('0' + (ch / 10u) % 10u);
+            num[2] = (char)('0' + ch % 10u);
+            num[3] = '\0';
+            ui_draw_text(0x27u, 0x85u, num, 0u, 1u);
+        }
+    }
     ui_draw_text(0x12u, 0x50u, " ", 0u, 1u);
     ui_draw_text(0x12u, 0x5Cu, " ", 0u, 1u);
     ui_draw_text(0x12u, 0x37u, " ", 0u, 1u);
@@ -801,10 +842,20 @@ static void ui_screen0_body(void)
      * the session-52 sim-state image had 0 -> 'L'. */
     {   /* [session 74 | REA-derived] the H/L power indicator = one cb60
          * font-1 draw of the inline "H"/"L" string (0x0801f89c/0x0801f734)
-         * selected by the ctx[0x0C] bit0 (the 0x0801E5E0 decompile). */
+         * [session 77 cont.3 | the SOURCE fix, w77 stream + decompile] the
+         * selector = FUN_0801F57C's arg3 fed by the 0x0801E5E0 tail:
+         * *(byte*)(0x20004F94+0x0C)&1 — the band-A RECORD byte 0x0C, not
+         * the settings ctx. FUN_0801A7D4 copies that same 16-byte EE
+         * record ((ch-1)*0x10) into the ring, so the value = the row-A
+         * read block's byte 0x0C: fresh = EE[0x80C] (odd -> 'H',
+         * unchanged vs the old ctx draw — the ctx byte EE[0x0A0C]=0x01
+         * co-incided on fresh); warm = EE[0x001C] (even -> 'L', the
+         * observed w77_orig cell @158,594 = 14 black px vs the old 'H'
+         * 22). The row-B mirror (y=0x61) already draws record-sourced
+         * (0x0801E7E4 tail, ring+0x2A = record 0x0810 byte 0x0C). */
         char hl[2];
 
-        hl[0] = (char)((REG8(SETTINGS_CTX + 0x0Cu) & 1u) ? 0x48u : 0x4Cu);
+        hl[0] = (char)((ui_vfo_blk_a[0x0Cu] & 1u) ? 0x48u : 0x4Cu);
         hl[1] = '\0';
         ui_draw_text(0x32u, 0x16u, hl, 0u, 1u);
     }
@@ -865,53 +916,20 @@ static void ui_screen0_body(void)
      * at1846s_warm_reinit) for the corrupted-EE state. The display-side
      * warm UI (the fills, the RX-bar) = unchanged — the warm state
      * machine = the same. */
-    if (ui_ee_warm) {
-        display_fill_rect(97u, 30u, 90u, 10u, 0xEFBE);;
-    }
-    /* [session 67 correction | RETRACTS the session-65 re-draw] the BFB8
-     * trace's "y=29/y=76 drawn twice with the same records" = the BOOT
-     * render (g2) and the RELEASE re-render (g4) — two separate passes,
-     * not two row renders inside one build. The fresh original draws the
-     * VFO rows exactly once per status-page build; this build already
-     * rendered them live at lines 613/648. Everything from here to the
-     * RX-bar blit (the second fill(29,106,18,20), the 0x23 cells, the
-     * 0x12 space cells, the ee359 burst and the blit) belongs to the
-     * session-52/53 WARM-boot capture era — the fresh-EE build ends at
-     * the cell8x16_ch(0x4Eu,0x0Du) space above (both streams byte-exact
-     * through 187040, the orig then polls). Gated on ui_ee_warm. */
-    if (ui_ee_warm) {
-        display_fill_rect(29u, 106u, 18u, 20u, 0xEFBE);;
-        ui_draw_text(0x23u, 0x6Cu, "00", 0u, 3u);
-        ui_draw_text(0x12u, 0x1Eu, "   ", 0u, 1u);
-        /* [session 75 | the ee359 replay RETRACTED] the 359-event burst
-         * @ODR#158,942 = the session-53 broken-EE-era composite (the
-         * silent-data-phase read + the concurrent words). The current
-         * original's warm boot reads the 0x0F-class EE regions at
-         * different positions (the warm-harness decode: the 0x0F
-         * byte-sends at the orig's 90785/91903/103114.. vs the replay's
-         * fixed position) — the fixed-position replay = the dead-state
-         * artifact; the reads = the warm-scan machinery's own (the
-         * 95,256 scan-gap slice). */
-        {
-            /* [session 52 pt10 | DATA-DERIVED] the RX-bar indicator row:
-             * the 90x10 1-bpp bitmap extracted from the original's warm
-             * stream (the fresh boot does not draw it). */
-            static const uint8_t rxbars[120] = {
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x07, 0xEF, 0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0xFD, 0xFF, 0xF7, 0xEF, 0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0xFD, 0xFF, 0xF7, 0xEF, 0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0xFD, 0xFF, 0xF7, 0xEF, 0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,        };
-            /* [session 53] the original has a separate 359-event I2C burst
-             * right before this window (open item). */
-            display_blit_bitmap_1bpp(50u, 30u, 90u, 10u, rxbars, 0x0000u, 0xEFBEu);
-        };
-    }
+    /* [session 77 cont.4 | the w77 rec-vs-orig window alignment] the
+     * session-53 warm-gated display block is RETRACTED entirely: the
+     * body window lists (ev>132,800) = orig 82 == rec's first 82
+     * (every param/payload equal) and the rec's remaining 8 windows =
+     * EXACTLY this block — nothing more. The current original with the
+     * FIXED EE emits NO (97,30,90,10) fill, NO (29,106,18,20) fill,
+     * NO "00"/"   " re-draws and NO rxbars blit on the warm boot: all
+     * belong to the session-52/53 broken-EE capture era (the corrupted
+     * -EE re-init path, same class as the retracted window/1F/ee359
+     * artifacts). The session-75 "display-side warm UI = unchanged"
+     * verdict was wrong for the display side (the radio chain part
+     * stands). The rxbars 120-byte bitmap (extracted from that
+     * capture's stream) = likewise retired — the blit target never
+     * executes on the real warm boot. */
 }
 
 /* ---- Round N (session 56): the keyscan chain [RECOVERED] ----------------
