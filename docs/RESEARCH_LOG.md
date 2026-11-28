@@ -6400,3 +6400,71 @@ p3k11/p3k12 surplus shrinks 77 -> ~72 held slices = improving-or-equal;
 the key-14 scan and the release drain are the same branches, untouched).
 The CK4 hold + the fresh parked-divergence re-runs = the next battery
 before the commit evidence closes.
+
+## Session 79 — the p3 coverage-ledger upgrade: the gap-free 3-class ledger (the byte census certified, the zone map zero-gapped)
+
+**The addressing-convention settlement (the census precondition).** The
+distributed image (273,303 B = 0x42B97) maps 1:1 to flash [0x08004000,
+0x08046B97): address = file offset + 0x08004000. Decisive byte checks
+(today): (a) the vector table at file 0x0000 decodes as 76 words with the
+60 IRQ-entry values 0x0802AF4F+e*10 (stepping exactly 10) — all resolving
+in-file only under this base; (b) the fault-stub cluster at file 0x40684 =
+six `fe e7` (`b .`) words + the 2× NOP.W (`af f3 00 80`) neutered reset at
+file 0x40690 = the vector VALUES 0x08044684..0x08044698 exactly; (c) the
+trampoline stair at file 0x26F4E = `80 b5 00 20 00 f0 xx xx 01 bd` =
+PUSH{r7,lr}; MOVS r0,#e; BL; POP{r0,pc} ×60 to 0x0802B1A6; (d) vector[14]
+PendSV 0x0802B21B = real code at file 0x2721B (not BEEF — the old
+wrong-base verdict stays retracted); (e) the splash-arc boundary file
+0xA130 = `38 b5` (PUSH{r3-r5} prologue) = the exact code start 0x0800E130.
+
+**The zero-gap zone certification (the whole-file byte census, all
+0x42B97 bytes classified per 16-B window: BEEF/9EEF-fill, 00, FF, STR,
+mixed classes; the fences cross-checked):**
+- [0x08004000, 0x08004130) 304 B = the 76-word app vector table → RECOVERED
+  (startup.c .isr_vector + irq_dispatcher/irq_install mirror).
+- [0x08004130, 0x0800E130) 40,960 B = the 128×160 RGB565 boot-splash bitmap
+  (0xA000 = 128·160·2 exactly, FF-background census; the boot blit
+  FUN_0801D334 reads the whole zone) → DATA.
+- [0x0800E130, 0x0802DB60) 129,584 B = the application + RTOS code arc
+  (the ledger rows + the 60-row trampoline stair); the arc CLOSES exactly
+  at the wipe boundary — the last body POP at file 0x29AB0, the
+  pointer-table 0x0802DAC0..0x0802DB20, the five tail accessors
+  0x0802DB20/2A/34/3E/48 (the DMA-portal writes ***(u16*)0x40003000 =
+  arg / 0xAAAA / 0xCCCC and comrades, pools 0x40003000/304/308; already
+  decompile-covered: func_0x0802db20..48 in the 0802d000 batch artifact,
+  called by FUN_0802D710), the MMIO pool 0x0802DB54..0x0802DB60 → RECOVERED.
+- [0x0802DB60, 0x08032F50) 21,488 B = the vendor-neutered wipe zone
+  (the 0xBEEF/0x9EEF fill + pads; zero BL targets inside — the 654-BL
+  scan; the log's 0x08032E02 fence extended by the byte census to the
+  final 320-B BEEF island at 0x08032F50 after which pure 00 padding
+  begins) → DATA (nothing recoverable; the arrays were never here — the
+  armlink-compressed tables recovered at their real location).
+- [0x08032F50, 0x08040000) 53,424 B = the post-wipe asset arc (00 pad +
+  the shard/index tables + the 0xFF glyph/sprite blocks + the internal
+  asset tables) → DATA.
+- [0x08040000, 0x08046B97) 27,543 B = Z4 (the .uistrings region 27,543/
+  27,543 + the glyph tables + the armlink compressed-RW-data tail ending
+  exactly at the image end) → DATA, with the 40 negative-verified
+  DATA islands (the bad-instruction decompiles 0x08043016/0x08046002) and
+  the RECOVERED fault-stub micro-carve-out 0x08044684..0x08044698.
+- Σ = 304+40,960+129,584+21,488+53,424+27,543 = 273,303 = the whole file
+  (mechanically re-checked: every range e−s = n; the sum = the size).
+
+**The ledger upgrade (docs/COVERAGE.md rewritten in place).**
+- The head = the class doctrine (RECOVERED/DATA/VENDOR per §5.4) + the
+  §1 zone map (the table above) + the §2/§3 row conventions.
+- The 117 former "RECOVERED + [VENDOR]..." rows split by class:
+  57 → status VENDOR w/ the tightened vendored cite (the ucos2/port/cpu
+  tree + the licenses + the PendSV/SysTick decompile-reality + the
+  constant-cluster corroboration analysis/vendor_const_hits.json);
+  the 60 trampoline-stat rows 0x802af4e..0x802b19c → RECOVERED w/ the
+  stub-stair cite (the entry shape + the vector word 0x0802AF4F+e*10 +
+  the startup.c mirror). The five app rows inside the vendor zone with
+  real decompile cites (0x802b3cc/bd88/bc28/bdf4/c268) stay RECOVERED.
+- Five new tail rows (0x802db20, 0x802db2a, 0x802db34, 0x802db3e,
+  0x802db48; kind stub) close the code-arc tail byte-by-byte.
+- The row census after the upgrade: 690 function-ledger rows = 593
+  RECOVERED + 57 VENDOR + 40 DATA; kinds 292 bl / 393 uncalled / 5 stub.
+  Zero rows carry a status outside the three classes; zero catch-alls;
+  the §5.4 gate = zero unclassified rows + the §1 zone map covering the
+  entire 273,303-B image.
