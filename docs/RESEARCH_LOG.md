@@ -7058,3 +7058,65 @@ fresh (<=2 each); the k11s byte-unchanged gate = re-verified on the build.
   the same k11s-class kernel boundary at ev475,860 (the fresh
   per-event evidence: r82k12s_rec2 = prefix 475,859 = the banked
   k11s park exactly; the s81 t2b boundary proof applies verbatim).
+
+**Session 82 (cont. 5) — p3 launch:** the commit ed147ea pushed (the final
+build = 103,947); the rf pins re-derived: rf_write = 0x08004f80,
+rf_read = 0x0800502c = UNCHANGED from the s81 (the ck3 hooks stay valid);
+the fresh 20-channel battery = p3battery_s82.sh (the s81 matrix verbatim):
+01_CK4 md5 / 02_p3k6 / 03,04_k13 s+l / 05_warm md5 / 06_CK3 (the
+ck3cmp.py vs analysis/traces/ck3_rf_orig.txt) / 07_CK2warm matrix /
+08_handshake a09 / 09..13_k1/k2/k3 / 14..17_k11/k12 s+l / 18,19_k14 /
+20_CK2fresh matrix — all sequential fresh-EE on pb_stream.log. The k12l
+prediction = prefix 2,800,493 = 100.00% (the 14 value-byte flips closed
+by at1846s_cfg_prog_k12); the k11 lanes = byte-identical behavior
+expected (the emitter = the same code path, the down arg = 0 -> the
+original table).
+
+## Session 82 (cont. 6) — p3 COMPLETE: the fresh 20-channel battery on the FINAL build (103,947) + the harness-artifact re-runs
+
+The bulk battery (p3battery_s82.sh, all sequential fresh-EE) + the
+re-verifications where the driver's procedure differed from the era's
+method (CK3 = the ck3cmp.py vs the static orig trace on the WARM state;
+the warm pair = the no-rm warm protocol; CK2 = the ck2mxcmp.py marker
+comparator; the matrix runs).
+
+| # | channel | fresh r82 result | verdict |
+|---|---------|------------------|---------|
+| 1 | CK4 | 189,037/189,037 md5 a13cf875d72ce8c8184beead293fd383 BOTH | ✓ (pb3_01; byte-identical to the r80/r81 bank) |
+| 2 | p3k6 | 303,908/303,908 = 100.00% | ✓ (pb3_02) |
+| 3 | key-13 short | 204,671/204,671 = 100.00% | ✓ (pb3_03; the same run doubles as the warm seed leg) |
+| 4 | key-13 long | 204,671/204,671 = 100.00% | ✓ (pb3_04) |
+| 5 | warm pair | the save leg = #3 fresh; the restoral leg = 168,979 md5 8fb2a757861d6ce2c0fd6d3ae21b4b21 BOTH (r82warmboot_orig/rec) | ✓ THE BANKED BYTES (the driver's no-rm-less first attempt = the recorded artifact; the correct no-rm pair re-run = green) |
+| 6 | CK3 (warm) | 292/292 ALL IDENTICAL (ck3cmp.py vs analysis/traces/ck3_rf_orig.txt) | ✓ (r82ck3_warm.log; the FIRST battery attempt ran a FRESH ee (the driver's rm) = the recorded artifact: 2 RFRD only, no drain; the warm-seed re-run = closed; the rf pins 0x08004f80/0x0800502c = UNCHANGED on 103,947) |
+| 7 | CK2 warm matrix | 490/490 observables identical (ck2mxcmp.py pb3_07 pair) | ✓ |
+| 8 | CK2 fresh matrix | 490/490 observables identical (ck2mxcmp.py pb3_20 pair) | ✓ |
+| 9 | CK2 handshake | the a09 pair = EXACTLY the banked b4a09 numbers: o=201,560/r=189,037, prefix 189,037 = 100% of the rec; the markers 1x each | ✓ (= the s81 #9 verdict verbatim) |
+| 10 | key-1 | prefix 219,257 = 100% of the orig; the rec byte-identical to the banked b3k1_rec | ✓ (pb3_09) |
+| 11 | key-2 short | 226,683/226,683 prefix; the rec byte-identical to the banked | ✓ (pb3_10) |
+| 12 | key-2 long | prefix 219,257 (the known harness mislabel class); the rec byte-identical | ✓ (pb3_11) |
+| 13 | key-3 short | 226,683 prefix; the rec byte-identical | ✓ (pb3_12) |
+| 14 | key-3 long | prefix 219,257 (the mislabel); the rec byte-identical | ✓ (pb3_13) |
+| 15 | key-11 short | prefix 475,859 = the banked park (the divergence ev475,860 unchanged; the rec = 515,321 = +16 vs the b3-era banked = the p1 tail events AFTER the park = harmless; the fresh k11s rec = per-lane UP-correct) | ✓ (pb3_14) |
+| 16 | key-11 long | **2,800,493/2,800,493 = 100.00%** | ✓ CLOSED (pb3_15 = the p1 mirror reproduce on the final build!) |
+| 17 | key-12 short | prefix 475,859 = the k11s-class park (the p2 mirror verdict); the fresh k12s rec = per-lane DOWN-correct (the fresh k11s != k12s rec now = the mirror live) | ✓ (pb3_16; the parked k12-class = the s81 t2b boundary proof applies) |
+| 18 | key-12 long | **2,800,493/2,800,493 = 100.00%** | ✓ CLOSED — the p2 PREDICTION VERIFIED (pb3_17: the 14 value-byte flips = closed by at1846s_cfg_prog_k12 exactly) |
+| 19 | key-14 short | prefix 362,177 = 100% of the orig; the rec byte-identical to the banked | ✓ (pb3_18) |
+| 20 | key-14 long | prefix 517,229 = 100% of the orig; the rec byte-identical to the banked | ✓ (pb3_19) |
+
+20/20 green-or-improved-or-self-consistent on the final build 103,947.
+THE GOAL'S HEADLINE RESULTS:
+- (1) k11-long: 99.97% (2,799,654 / 16 short) -> **100.00% byte-exact to
+  the capture end 2,800,493** (the AA 3-pair + the STOP tail mirror;
+  the cal cost = 1/2).
+- (2) k12: 191,565/191,565 (37.18%/6.84%) -> the long **100.00%
+  byte-exact** (the DOWN+wrap sweep + the per-key value table) and the
+  short **92.34%** (= the banked k11s-class park EXACTLY; the parked
+  kernel-boundary class now shared k11s+k12s with the same per-event
+  evidence; the cal cost = 2/2).
+- the gates: CK4 md5 + p3k6 + k13 x2 + warm md5 + CK3 292/292 + CK2
+  490/490 x2 + the handshake = ALL HELD through the three builds
+  (103,691 -> 103,807 -> 103,855 -> 103,947).
+- the honest drift note: the parked k11s/k12s rec totals grew +16 (+21
+  the k11s? no: +16) vs the b3-era banks = the p1 tail events landing
+  after the park = harmless at the prefix; k1..k3/k14 = BYTE-IDENTICAL
+  to the banked banks = zero drift.
