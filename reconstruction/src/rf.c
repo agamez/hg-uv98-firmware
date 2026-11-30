@@ -824,22 +824,68 @@ static const uint8_t at1846s_cfg_prog[16][4] = {
     { 0x6A, 0x08, 0x0F, 0x00 },
 };
 
+/* [session 81] the per-bit writer of the program frames: the SDA write
+ * (PB9) then the PA15 SCL low-settle (BRR) then the high-latch (BSRR)
+ * per the journal's verified [fall][rise] group order. */
+static void cfg_prog_bit(uint8_t bytev, int i)
+{
+    if ((bytev >> i) & 1u) {
+        GPIO_BSRR(GPIOB_BASE) = RF_DATA;      /* the SDA = 1        */
+    } else {
+        GPIO_BRR(GPIOB_BASE) = RF_DATA;       /* the SDA = 0        */
+    }
+    GPIO_BRR(GPIOA_BASE) = RF_CLK;            /* the SCL low settle */
+    GPIO_BSRR(GPIOA_BASE) = RF_CLK;           /* the SCL high latch */
+}
+
 void at1846s_i2c2_config_program(void)
 {
-    for (unsigned t = 0; t < 16u; t++) {
-        for (unsigned b = 0; b < 4u; b++) {
+    /* [session 81 | the dual-port journal + the PB9 seg decode] the exact
+     * per-frame PB9 templates of the orig release-frame program:
+     *  - the device byte (b == 0, per the o05 6A-frame raw, 20 events):
+     *      [C34][b7 b6][C34][b5 b4][C34][b3 b2][C34][b1 b0]
+     *      [BSRR][BRR x5][BSRR rel][C44]
+     *    (the bits in 2-bit groups with a C34 out re-write between each
+     *    pair, then 6 trailing drive events 1,0,0,0,0,0 before the ack
+     *    release); the aa edge (o01) shows the same pair-split shape with
+     *    its boundary truncated by the pre-program window.
+     *  - the data byte (b != 0, 48x, 11 events): [C34][8 bits
+     *    MSB-first][BSRR rel][C44].
+     *  Per-bit SCL on PA15 (the poll-era journal's 192 verified s-arc
+     *  groups [fall][rise] after each SDA write): SDA -> BRR (SCL low
+     *  settle) -> BSRR (SCL high latch), the 08026712 cadence
+     *  CLK-low/dly/SDA/dly/CLK-high with the SDA write first per the
+     *  capture; the 6 trailing drives are unclocked (no PA writes). */
+    unsigned t, b, k;
+    for (t = 0; t < 16u; t++) {
+        for (b = 0; b < 4u; b++) {
             uint8_t byte = at1846s_cfg_prog[t][b];
-            rf_data_output();                   /* the SDA-out marker (the
-                                                 * per-byte 44434 from the
-                                                 * fresh p3k11l tail)      */
-            rf_send_byte(byte);                 /* 8 data bits MSB-first */
-            GPIO_BSRR(GPIOB_BASE) = RF_DATA;    /* the SDA release (the
-                                                 * 0x080285b6's 9th event:
-                                                 * the read prep per s60) */
-            rf_data_input();                    /* the ack-read marker   */
+            if (b == 0) {
+                int i;
+                rf_data_output();                 /* the C34 out        */
+                for (i = 7; i >= 2; i -= 2) {     /* 4 x [2 bits][C34]  */
+                    cfg_prog_bit(byte, i);
+                    cfg_prog_bit(byte, i - 1);
+                    if (i > 2) rf_data_output();
+                }
+                rf_data_output();
+                GPIO_BSRR(GPIOB_BASE) = RF_DATA;  /* the extra 1        */
+                for (k = 0; k < 5u; k++)
+                    GPIO_BRR(GPIOB_BASE) = RF_DATA;   /* the extra 0s   */
+                GPIO_BSRR(GPIOB_BASE) = RF_DATA;  /* the ack release    */
+                rf_data_input();                  /* the C44 in         */
+            } else {
+                int i;
+                rf_data_output();                 /* the C34 out        */
+                for (i = 7; i >= 0; i--)
+                    cfg_prog_bit(byte, i);        /* 8 data bits        */
+                GPIO_BSRR(GPIOB_BASE) = RF_DATA;  /* the ack release    */
+                rf_data_input();                  /* the C44 in         */
+            }
+            /* no trailing re-write: the next frame's own out C34 IS the
+             * single boundary event per the orig (the o05/o02 raws). */
             rf_delay(2);
             rf_delay(2);
-            rf_data_output();                   /* back to the data mode */
         }
     }
 }

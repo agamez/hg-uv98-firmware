@@ -6755,3 +6755,18 @@ Also this session: the restored p3diff_cmp.py (lost with the run dir;
 committed to the repo so it survives), the two fresh deterministic orig
 legs recorded (md5 2f37f741... across runs) and the k11-vs-k12 phase-order
 cross-ref revising the [s70] "byte-identical" banked note.
+## Session 81 — goal c4759a83 p1 (t1a/t1b/t1c): the dual-port cadence + the emitter + the budget end
+- t1a: harness-side PA journal added (p1_gpioa.py, append-only pa_journal.log; init truncates). Fresh orig runs r81k11l_orig1..6 fresh-EE: pb md5 ea445678372b8270aefbaf8ae4d18be4 stable (2800493 lines), identical to the r80 baseline stream.
+- t1b: the s-counter arc (the pb publishes pb_wseq&0xFF at 0x2000F810; the PA reads it per write) resolved the POLL-era per-bit cadence: 192 verified groups, group = [SDA(PB9)][PA15 fall(A14=0x8000)][PA15 rise(A10=0x8000)] sharing one s = 3 events/bit. The tail-era s = FW-clobbered (the orig writes 0x2000F810 in that era), so the tail's per-bit PA order is decompile-pinned, not capture-pinned.
+- BANKED (t5): 08026712 fresh-decompiled (REA ev_9994fa61...): per bit = [BRR SCL-low][dly10][SDA PB9][dly10][BSRR SCL-high][dly4], 8 iterations, MSB-first. The reader cycles PA15 BSRR->BRR per bit — cfg_prog_bit's order matches the banked shape recorded against the journal.
+- 0802601e fresh-decompiled: a width-coded single-wire byte writer (SET base.0x4000, per-bit BSRR/BRR pulses dly6/dly2 by datum) — a DIFFERENT bus family, NOT the tail program's path. Recorded for the ledger; no recon change.
+- t1c (2 cal runs, both burned, honestly recorded):
+  run-1: the emitter per-byte = [C34][8 SDA][rel][C44][back-C34] + PA15 per bit: tail 770 vs orig 850; prefix 2799648 (99.979%).
+  decode between runs (pure stream analysis): the orig's exact PB9 frames — device byte (b==0): [C34][b7 b6][C34][b5 b4][C34][b3 b2][C34][b1 b0][BSRR][BRR x5][BSRR rel][C44] = 20 events (the o05 6A raw, bit-closed vs the txn value); data byte: [C34][8 SDA MSB-first][BSRR rel][C44] = 11; ONE C34 per frame boundary (the next frame's own out — no trailing re-write).
+  run-2 (emitter = the decoded template): tail census closes (48x11 + 16x20 + strays = 850); prefix 2799654 (+6); rec total 2800477 = exactly 16 SHORT: the single missing event per device frame = the 4th pair region (the o05 shows the inter-C34s after pairs 1-3, pair-4 direct to the extras; the-AA edge per o01 differs: 2 lead C34s + 4 zero extras + rel — the 1-of-16 edge flagged).
+- t1c verdict s1: prefix 99.979%, Census 848+lead+strays = 850 ✓; residual = the device-frame lead/extras nuance (1-2 events/frame), flagged for a REA pass on the 0802601e-family byte writer; ZERO further runs this slice (budget 2/2).
+- Gates on build 103,691: CK4 + p3k6 re-run after commit (below).
+- Gates on build 103,691 (the emitter build), fresh-EE pairs:
+  CK4 = r81ck4: 189,036 ev/189,036 ev, md5 a13cf875d72ce8c8184beead293fd383 BOTH SIDES byte-identical to the r80 bank. HELD.
+  p3k6 = r81p3k6: 303,908/303,908 prefix = 100.00%. HELD.
+- Fresh decompiles archived: docs/rea/rea_fn_08026712_0802601e_r81.c (Ghidra 12.1.4 raw-arm, evidence ev_9994fa61cb26b84118c55d1aa7edc5b609c5354d1907dd1cab5b4e72e0a1b138).

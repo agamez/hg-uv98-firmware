@@ -16,6 +16,9 @@
 #
 # Capture file: /home/sslayer/hguv98-sim/pb_stream.log (truncated at peripheral init,
 # one line per bus write; flushed per line - the boot-time volume is small).
+# [session 81] the write counter (pb_wseq) = the GLOBAL interleave id: each write
+# = one increment of the shared sysbus scratch 0x2000F810 (later read by the
+# p1_gpioa journal), so the PB and PA journals can be aligned event-by-event.
 if request.IsInit:
     crl = 0x44444444      # reset value: floating inputs
     crh = 0x44444444

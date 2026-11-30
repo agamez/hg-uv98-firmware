@@ -27,6 +27,16 @@
 # programs its factory defaults - the sane-settings unlock happens through
 # the vendor's own logic, not harness magic. Writes are persisted per byte.
 if request.IsInit:
+    f = None
+    try:
+        f = open('/home/sslayer/hguv98-sim/pa_journal.log', 'w')
+        f.write('# [s81] the full port-A journal (every write; the dual-port decode source)\n')
+        f.flush()
+    except Exception:
+        pass
+    finally:
+        if f is not None:
+            f.close()
     ga_crl = 0x44444444
     ga_crh = 0x44444444
     ga_odr = 0x0000
@@ -115,6 +125,27 @@ elif request.IsWrite:
         spi_tick(m)
     ga_pa_n = globals().get('ga_pa_n', 0) + 1
     globals()['ga_pa_n'] = ga_pa_n
+    # [session 81 fix v2] publish the TRUE SHARED write counter: the PA engine
+    # mirrors the pb_displaybus's 0x2000F810 scratch (the PB publishes its
+    # pb_wseq there per write). The two engines run serialized on the sysbus,
+    # so the counter advances by 1 per write TOTAL. Wrap-detect: if the
+    # published value <= the PA's last-seen, the PB wrapped past 8 bits:
+    # extend the local absolute by 256.
+    pw = int(m['sysbus'].ReadByte(0x2000F810))
+    # READ-ONLY: do NOT write back (the two python engines serializing on the
+    # same scratch = the value races). The PB engine owns the counter: its
+    # pb_wseq increments per PB-write, so the PA's read = the PB-side event
+    # counter at this PA-write. Multiple PA writes between PB writes share
+    # the same read = fine: the pb_stream's w%d = the same scale.
+    globals()['ga_shared_seq'] = pw
+    # [session 81 | the t1a dual-port capture]: the FULL unbounded port-A
+    # write journal (the p1 logs the first 3000 only; this second stream
+    # = the tail-era ground truth for the k11-long release-frame decode).
+    # The marker 'J' prefix + the same R%02x format so a grep can align the
+    # journal to the pb_stream via the w-sequence if needed.
+    dfj = open('/home/sslayer/hguv98-sim/pa_journal.log', 'a')
+    dfj.write('%d A%02x %04x -> odr %04x s%d\n' % (ga_pa_n, request.Offset, v & 0xFFFF, ga_odr, pw + 1))
+    dfj.close()
     # [session 60 fix] the SCL (PA11) mirror for the displaybus's event
     # publisher: published inside THIS handler (same ordering as the ga_odr
     # update) - the publisher reads 0x2000F805 instead of the lagging
