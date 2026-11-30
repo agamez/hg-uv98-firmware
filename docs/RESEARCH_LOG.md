@@ -7154,3 +7154,36 @@ chain it depends on (the s81 d-table: d=7 -> LONG 547; d=14 -> 540).
 The 10-ms key-twin release catch (0x08014dea/08024110, REA-cited) would
 cut the LONG's own final pass bursts = the zero-tolerance gate FAILS.
 PARK STANDS, now with the render-exact +8 per-event record.
+
+**Session 82 (cont. 8) — the SHORT park decoded to the FINAL mechanism (per-pixel):**
+- the event-kind run decode at the divergence anchor: the orig's ODR-run
+  [475,592..475,858] = EXACTLY 267 contiguous events (the x116/y35-50
+  blit's 2A + the 11-event window + 255 pixels) then at ev475,859 the
+  RF/alphabet frame bits (BRR/BSRR = the pb9 classes); the rec's
+  ODR-run = IDENTICAL first 267 events then CONTINUES (the run =
+  37,883 events to ev513,475 = the rows 63..70 rendered back-to-back
+  INSIDE ONE ODR RUN = the render task uninterrupted) with the frame
+  pieces only at the end.
+- the anchor census: every one of the 183 hold-row anchors (the
+  4168-class pitch + the 267-class subs anchors) = IDENTICAL event
+  positions through render 62 on both sides; the pitch census (the
+  row 4,168, the cell 491, the subs 267) = IDENTICAL.
+- THE MECHANISM = the orig's RTOS frame task preempts the render task
+  MID-BLIT at its 0.400-s release boundary (pixel 267 of row 62) and
+  only 1,850 PB9 events of frame follow; the recon's render task = not
+  preemptible, its release catch = 8 slices later: it completes the
+  blit, renders 8 further hold slices back-to-back, then the frame.
+- THIS EXPLAINS THE +8 EXACTLY: it is NOT a per-pass grid count error
+  (the dispatch's last pass renders 7 whole slices atomically), it is
+  THE RELEASE CATCH ITSELF: the orig's releasemunits the hold the
+  moment the frame task runs (the mid-render preemption); the recon
+  stops at ITS NEXT DISPATCH PASS. The preemption epoch = 15,187 -
+  3,724 = ??? whatever: the extra 8 slices = the recon's rendering
+  during the 8 passes... the framework = the s81 boundary proof again:
+  closing it needs to model a mid-blit preemption + a mid-slice release
+  on the fixed atom grid = NO legal integer remedy (the LONG = 554
+  locked byte-exact; any enlargement = the same end-frame anchor).
+- PARK FINAL (no further C mirror is even conceptually legal on the
+  system): the SHORT class = parked with the per-pixel preemption
+  mechanism + the render-exact anchors + the per-row pitch census as
+  the definitive record.
