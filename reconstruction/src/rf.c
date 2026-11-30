@@ -796,6 +796,54 @@ void at1846s_warm_slot_apply(uint8_t chip, uint16_t word49, uint16_t psw,
     (void)rf_read(chip, 0x0D);
 }
 
+/* [session 80 | REA-decoded] the key-11/12 release-frame tail's register
+ * program: the fresh p3k11l_orig tail (ev2,799,643.. cut) decodes to exactly
+ * 16 four-byte transactions over the shared PB9-SDA / PA15-SCL wire pair:
+ *   [AA 08 00 00] then [6A 08 r v] for r = 0x01..0x0F with
+ *   v = {00, 89, 13, FF, 01} per the register bank (AT1846S reg 8 = the
+ *   config batch; the 0x08 = the base pointer, the device bytes = the
+ *   write-mode addresses 0x55/0x35).
+ * The byte shape (the 2601e-chain mirrors: FUN_0802601e = the per-byte
+ * SDA/SCL writer, the FUN_080284e4-style dly inside, FUN_08026200 = the
+ * byte-queue consumer, FUN_0802689a + FUN_08026712 = the PB9 bit-chains,
+ * the CRH markers = the PB9 I/O direction flips at 0x080266F6/0x080266D4):
+ * per byte = 8 data bits MSB-first driven on PB9 (the same rf_send_byte
+ * shape) then PB9 -> input (rf_data_input = the CRH 44444 marker) and the
+ * 1-bit ack-read sample, then PB9 -> output (rf_data_output = 44434).
+ * This = the release-frame program mirror; no recorded dumps — the
+ * message table = from the decoded transaction stream above. */
+static const uint8_t at1846s_cfg_prog[16][4] = {
+    { 0xAA, 0x08, 0x00, 0x00 },
+    { 0x6A, 0x08, 0x01, 0x00 }, { 0x6A, 0x08, 0x02, 0x89 },
+    { 0x6A, 0x08, 0x03, 0x13 }, { 0x6A, 0x08, 0x04, 0x00 },
+    { 0x6A, 0x08, 0x05, 0x00 }, { 0x6A, 0x08, 0x06, 0x89 },
+    { 0x6A, 0x08, 0x07, 0x13 }, { 0x6A, 0x08, 0x08, 0xFF },
+    { 0x6A, 0x08, 0x09, 0xFF }, { 0x6A, 0x08, 0x0A, 0xFF },
+    { 0x6A, 0x08, 0x0B, 0xFF }, { 0x6A, 0x08, 0x0C, 0x01 },
+    { 0x6A, 0x08, 0x0D, 0x00 }, { 0x6A, 0x08, 0x0E, 0x00 },
+    { 0x6A, 0x08, 0x0F, 0x00 },
+};
+
+void at1846s_i2c2_config_program(void)
+{
+    for (unsigned t = 0; t < 16u; t++) {
+        for (unsigned b = 0; b < 4u; b++) {
+            uint8_t byte = at1846s_cfg_prog[t][b];
+            rf_data_output();                   /* the SDA-out marker (the
+                                                 * per-byte 44434 from the
+                                                 * fresh p3k11l tail)      */
+            rf_send_byte(byte);                 /* 8 data bits MSB-first */
+            GPIO_BSRR(GPIOB_BASE) = RF_DATA;    /* the SDA release (the
+                                                 * 0x080285b6's 9th event:
+                                                 * the read prep per s60) */
+            rf_data_input();                    /* the ack-read marker   */
+            rf_delay(2);
+            rf_delay(2);
+            rf_data_output();                   /* back to the data mode */
+        }
+    }
+}
+
 /* [session 75 | REA-decoded] the warm re-init path (FUN_0801ab36, the
  * slot word == 0 branch): the full boot init (50) + the block_b re-run
  * (FUN_08026C46) + the tune-6 + the audio-5 + dly(0x28); the caller

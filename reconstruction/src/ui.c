@@ -1353,7 +1353,11 @@ __attribute__((noinline)) static void key14_tune_slice(void)
 static void key11_frame_send(void)
 {
     at1846s_rssi_poll_f(RF_CHIP_VHF, (uint32_t)ui_freq * 16u);
-    at1846s_rssi_poll_f(RF_CHIP_VHF, (uint32_t)ui_freq * 16u);
+    /* [session 80 | REA-decoded] the second poll's place = the AT1846's
+     * release-frame register program (the 16 four-byte transactions) —
+     * the fresh p3k11l_orig decode: the orig's tail = ONE matched poll
+     * + this program (~850 events), not the second write-poll. */
+    at1846s_i2c2_config_program();
 }
 
 

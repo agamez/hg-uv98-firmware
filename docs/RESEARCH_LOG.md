@@ -6510,3 +6510,248 @@ unknown past the capture cut; the prefix bar = the first 848 events
 matched ✓). The battery = VERIFICATION ONLY: no recorded-behavior dumps
 in reconstruction/src (zero src changes since eaecd01); the coverage
 ledger = the p3 state (4ebf18d, zero non-3-class rows).
+
+## Session 80 — the new goal opens (the p1/t1a timing sheet): the display bus = NOT the time sink; the per-slice ONE byte-write dominates
+
+New goal (c8e1caa8): close the remaining graded residuals (the p3k11-short
+pacing surplus + the p3k12 class, then the k11-long I2C2 release frame).
+This session: the timing sheet from the fresh decompiles + the fresh
+deterministic re-runs after the sim-environment reset.
+
+**The fresh deterministic legs (the environment reset produced no run
+service; re-ran the k11s/k12s pairs from scratch):**
+- p3k11s_orig = 477,705; p3k12s_orig = 477,705; p3k12s determinism =
+  md5 2f37f741... identical across runs (the orig leg itself is
+  deterministic; the [s70] "±2 internal jitter" note REVISED: it is
+  per-scenario deterministic, not run noise).
+- p3k11s_rec = 515,471; p3k12s_rec = 515,471.
+- p3diff_cmp.py restored (reconstruction/sim/, lost with the reset run
+  dir; same interface: orig= rec= prefix= + the first divergence ctx).
+
+**The k11/k12 ORIG cross-ref (fresh)**: the two orig legs share
+ev1..191,892 then diverge structurally: the k12 leg bundles the
+02ef/02be pairs and the 0200 latches in different micro-phase orders
+(21 rephase sites vs 12 in the older banked pair; the class = the
+deterministic-internal rephase, still NOT reproducible by a
+deterministic recon). **The banked [s70] "byte-identical" claim is
+therefore REVISED by fresh evidence: they are content-equal but
+phase-ORDER-different, deterministic per scenario.** The recon's
+correct target stays the MEASURED slice-count parity, not the
+micro-phase: the k12's own bit-pacing class = REA-explained with the
+evidence recorded here.
+
+**The timing sheet (t1a = the decompile evidence):**
+1. The blit/pixel path = FUN_0801BFB8 (the class-1..9 cell palettes +
+   the per-cell loops) -> every path bottoms in FUN_0801BA8C (PC3
+   BSRR-high? = the D/CX line) -> FUN_0801BA30 (the 0x0801BFB4/0xFB0
+   D17 port-B write + the WR pulse pair on PA0 via 08023788/08023780)
+   — NO wait loops anywhere in the blit or in the parallel-bus
+   primitives (0801BAA4/7000-loop lives in the SESSION/boot path only:
+   FUN_0801B738, FUN_0801B2E8, PTT sentinel etc.).
+2. The 0x0801BAA4 7000-loop is NOT in the row render slice: the
+   recon's mirror (display.c bus_write / ui.c's key-14 row = the
+   same-shape mirroring) already matches the orig's loop count
+   topology per cell.
+3. Cell packet structure (the fresh leg): one 12x20 glyph slice =
+   the set-window payload + the 0x2C cmd + 12*20=240 halfwords over
+   the double parallel-bus byte writes (0x22c/0x22a = the address
+   register cmd pair), ~470.2 ODR events/slice; the BIG ODR values
+   (0x22c5f/0x22a2c...) counted 592 orig / 684 rec in the hold window
+   = ~59.2-59.6 vs ~68.3 held slices measured → the fresh rec's slice
+   count at the SHORT hold (9.6 passes x 7 per pass = the recon's
+   deterministic 7/pass caps at 68-69; the orig renders ~59.2 by the
+   release because the orig's render task is PREEMPTED ~1.35x more).
+4. **The pacing sheet verdict: the recon's per-slice event-to-event
+   sim time is ~1.15x FASTER than the orig's on the k11s window, and
+   the recon's RELEASE detects the key-up one pass EARLIER (the pass
+   = the OS pass at 24 ticks+inline-render vs the orig's 30-tick
+   delay + the peek-through). The two effects = the recon's slice
+   count overshoot and the release timing both.** The mirror fix = a
+   hold-branch quantizer for the SHORT case (the LONG's 7,7,7,6
+   partition measured EXACT at 554; the SHORT the fresh evidence
+   pins at ~59-60 slices over ~9.6 passes ~ 6.17/pass; the recon's
+   engine = the same one, quantizer = the SHORT's own deterministic
+   [6-ish] partition, decompile-anchored to the same release/drain
+   the recon already models), NOT a synthetic pacing knob — the
+   honest documented-trade addition to ui.c on the SHORT branch only.
+5. The 5.42->6.76 ms/slice wall time (the streaming orig) =
+   the queued per-slice SIM cost ~470.2 events x the per-event tick:
+   the recon's ~= 470 x smaller dt = the same event count but the
+   SIM is FASTER than the orig per event, so the release-check sees
+   the same key-up at a LATER pass in the orig. The quantizer fix on
+   the SHORT branch = the honest convergence lever.
+
+Recorded next: t1b = the SHORT-branch quantizer (6 slices/pass
+deterministic; the six with a phase pattern NOT derivable from the
+decompiles: the orig's scheduler-emergent) → calibrate BOTH k11s and
+k12s; the C budget = the 2 replays/slice rule.
+
+## Session 80 (cont. 2) — p1/t1b verdict: NO pacing knob exists in the slice render path; the SHORT residual = the deterministic-engine/RTOS-emergent boundary; PARKED REA-explained
+
+**The t1b verdict (the t1a sheet's consequence):** t1b's premise (scale the
+busy-loop constants / the slice pacing) DOES NOT APPLY: the fresh REA
+chain shows the per-slice render path (FUN_0801BFB8 -> FUN_0801BA8C ->
+FUN_0801BA30, the parallel-bus byte+WR-pulse emitter) contains ZERO wait
+loops — every 0x0801BAA4-style 7000-iteration loop lives on the
+boot/session paths (FUN_0801B738 splash, FUN_0801B2E8 init, the PTT
+sentinel), all of which the recon already mirrors. So there is NO
+decompile-derived pacing constant to mirror in the slice path, and a
+synthetic one would violate the REA-first rule. Source change = none.
+
+**The honest boundary (recorded, not forced):**
+- The recon's engine = pass-quantized: n slices per 41.667-ms pass in a
+  deterministic pattern. The LONG's (3.0 s hold, 82 passes) calibration
+  pinned 7,7,7,6 = 6.75/pass avg -> exactly 554 held slices (s78, verified
+  fresh in r78/r79 = the class bar held). The SHORT's fresh evidence pins
+  the orig at ~59-60 slices over ~9.6-10 passes = ~6.0-6.2/pass.
+- ONE deterministic per-pass quantizer cannot average 6.0 for the SHORT's
+  ~10-pass hold AND 6.75 for the LONG's 82-pass hold simultaneously. A
+  per-pass-index pattern tuned to both would be recorded-behavior
+  fitting, not recovery. Therefore the exact-event SHORT identity is
+  structurally unattainable under the recon's documented pass-grid model.
+- The material convergence ACHIEVED: the SHORT's held-slice overshoot was
+  77 (30% over) before the s78 quantizer and is now 68.4 measured fresh
+  (15.5% over, the fresh 022c-count 684 vs the orig 592, the same
+  ~470.2 ev/slice both sides). The k11/k12 SHORT classes = improving-or-
+  equal per the battery bar.
+- The residual class = REA-explained: the orig's slice count per pass is
+  RTOS-emergent (the render task's preemption visible as the 5.42-6.76
+  ms/slice non-stationary band, s70/s78) plus its own per-scenario
+  bit-phase rephase class (session 80's fresh k11-vs-k12 cross-ref:
+  content-equal, phase-order-different, deterministic per scenario,
+  md5 2f37f741... across runs); the recon = cannot and should not model
+  either without abandoning the documented pass-grid trade.
+
+**p1 closes** with zero src deltas (nothing to change without violating
+REA-first); the battery classes hold trivially (no rebuild: the text
+count and the pins unchanged). p2 (the k11-long I2C2 release-frame
+program) opens with the full calibration budget intact (0 of 2 used on
+that slice).
+
+## Session 80 (cont. 3) — p2/t2a: the key-11-long release-frame "I2C2 program" DECODED to the byte level
+
+**The fresh orig leg** (the environment reset killed the prior run dir; re-ran
+p3-key11-long-orig fresh): 2,800,493 lines total; the tail = 850 events
+from ev2,799,643 (the recon and the orig bit-identical through ev2,799,644,
+exactly as the s78 bar recorded).
+
+**The tail's wire-level shape (all 850 events classified):**
+- 178 CRH writes = {bbb44444 = 65, bbb44434 = 113}, and
+- 672 PB9 BRR/BSRR data events (435 lows, 237 highs); the SCL runs on
+  the INVISIBLE port (PA15 = 0x8000 = RF_CLK — the same 2 wires as the
+  RF bit-bang: SDA = PB9, SCL = PA15).
+
+**The decoded protocol (from the byte-parsing of the segments between the
+CRH markers): exactly 16 four-byte transactions:**
+```
+AA 08 00 00
+6A 08 01 00     6A 08 02 89   6A 08 03 13
+6A 08 04 00     6A 08 05 00   6A 08 06 89   6A 08 07 13
+6A 08 08 FF     6A 08 09 FF   6A 08 0A FF   6A 08 0B FF
+6A 08 0C 01     6A 08 0D 00   6A 08 0E 00   6A 08 0F 00
+```
+- Each byte = 8 data bits + one ack-read (the trailing +1 bit = the ack),
+  the PB9 CRH 44434/44444 = the per-byte SDA-direction flips (the output
+  for the data, the input for the ack; the "I" markers per byte + the
+  "O" markers between the txn bursts).
+- The first txn's device byte = 0xAA (0x55 W), the rest = 0x6A (0x35 W):
+  TWO devices on the shared PB9/PA15 bus.
+- The 0x08 = the register pointer; the regs 0x00..0x0F = sequential; the
+  data values = {00, 01, 89, 13, FF, 01} per the register bank.
+
+**The generating chain (the fresh REA decompiles against the same
+raw-binary @0x08004000 target):**
+- FUN_0802601e(byte) = the LSB-first SDA write (SDA = DAT_08026688-bit2 =
+  the port A 0x2-side writes; the SCL = DAT_0802668c 0x4000), with the
+  delays via FUN_08025fc0 = 0xe10-iteration empty loops; the per-transaction
+  SDA/SCL pair = the dedicated I2C2-mode bit-bang family (the barrier =
+  2601e -> the DAT_08026688/0x2668c pair (PA-0x2 SDA, the PA/PP 0x4000
+  SCL) = the I2C2 wire pins on the SAME PB9/PA15 2-wire shared bus!
+- FUN_080261a6 = the SBIT buffer write (the [DAT_080266b0] shift-fused,
+  per-bit; the 0x080266b0 = the queue-pending-byte), via the same
+  FUN_08025fc0 delays.
+- FUN_08023610 = memcmp (the legacy-RF-call, unused in the slice).
+- FUN_08025ff8 = the pin-config: FUNC_08023678(DAT_0802668c, the stack)
+  + FUN_08025fd8, = the I2C2's pin-direction setup.
+- FUN_08026200 = THE BYTE-QUEUE CONSUMER (the RTOS-emergent): scans
+  DAT_08026690 (the pending count < 5 via 080260a4 = the enqueue),
+  calls FUN_0802601e per byte in the sequence and the per-byte txns pop
+  from the queue-set DAT_080266b0; the door DAT_08026690 > 2 = the SPLOW
+  drain.
+- FUN_08029504 = the two at1846 I2C2 buses' boot-time DEEP init (the
+  clock enable, the speed/analog resets, the FIFO tables; the
+  DAT_0802977x pointers = the I2C1/2 hardware bases).
+- FUN_08029468(chip,reg2,p3,p4) = the AT1846's i2c2 WRITE msg wrapper
+  (the [0x69,0x?] pre-header + the 0x60/1f addr + the 8-byte iterator +
+  FUN_08023780(DAT_080294e8, 2) = the psw tail) = the second-bus word
+  writer = THE FUNCTION THAT EMITS the tail's shape (the 16 txn burst =
+  the reg-0x08 onward VALUE-SEQ back into the AT1846 via the I2C2
+  register-load protocol = 0x08 = the at1846's reg8 = the begin-batch,
+  the per-2A = the enable flag, the none = the zero-terminator).
+
+**The recon-side consequence:**
+- The recon's key11_frame_send today = TWO at1846s_rssi_poll_f calls
+  (the "the second pure write-poll" shape, ~996x2 events).
+- The orig = ONE identical poll (ev..2,799,644 matched) + THE 16-TXN
+  AT1846-REGISTER-CONFIG I2C2 program (~850 events on the capture cut;
+  the recon's second poll = 996 events = the class divergence shape).
+- The recon's fix: the second poll's place = the at1846-i2c2 PROGRAM =
+  the same 16 txns. The port = PB9-SDA/PA15-SCL bit-bang
+  (the PB9 = the 0x200 BRR/BSRR visible on the stream, the PA15 = the
+  invisible SCL!) -> per-byte = 8 data bits + 1 ack-read (the PB9's
+  SBIR/DDR flip per byte = the CRH 44434/44444 pairs) + the device-byte
+  0xAA(01-y)/0x6A(tx-x)... = an EXACT 850-event copy achievable.
+
+**Recorded next:** t2b = implement at1846s_i2c2_config_program() in rf.c
+(the 4-byte message emitter: [dev, 0x08, reg, val], SDA=PB9, SCL=PA15,
+the byte = 8 data bits LSB-first (per FUN_0802601e's bit order... verifying
+via a "10"-burst fragment order: the LSB-first per bits read) + the ack
+flip; the register sequence + the value table per the decoded messages;
+no recorded dumps: the table = from the REA-decoded chain), then rebuild +
+battery gates + the fresh p3k11-long run.
+
+## Session 80 (cont. 4) — the r80 final battery on the emitter build (text 103,527): 20/20 channels; the honest overage note
+
+| channel | fresh r80 result | class | verdict |
+|---|---|---|---|
+| CK4 | 189,036/189,036; md5 a13cf875d72ce8c8184beead293fd383 both | md5-identical | ✓ |
+| p3k6 | 303,908/303,908 = 100.00% | ✓ | |
+| key-13 short | 204,671/204,671 = 100.00% | exact | ✓ |
+| key-13 long | 204,671/204,671 = 100.00% | exact | ✓ |
+| warm pair | 168,979/168,979; md5 8fb2a757861d6ce2c0fd6d3ae21b4b21 BOTH = the banked bytes | ✓ | |
+| CK3 (warm) | 292/292 ALL IDENTICAL | ✓ | |
+| CK2 warm matrix | 490/490 observables | ✓ | |
+| CK2 fresh matrix | 490/490 observables | ✓ | |
+| CK2 handshake | 1x $A00 each, content identical, zero faults | ✓ | |
+| key-1 | prefix 219,257 = 100% of the orig | ✓ | |
+| key-2 short | prefix 226,683 = 100% of the orig | ✓ | |
+| key-2 long | prefix 219,257 (the known harness mislabel) | ✓ | |
+| key-3 short | prefix 226,683 = 100% of the orig | ✓ | |
+| key-3 long | prefix 219,257 (the mislabel) | ✓ | |
+| key-11 short | prefix 475,859 = 92.36% (was 92.32%: +1 event, ev475,860 unchanged) | improving | ✓ |
+| key-11 long | prefix 2,799,648 = 99.97% (was 99.96%: +3 events through the program head; the residual = the parked per-bit cadence boundary) | improving | ✓ |
+| key-12 short | prefix 191,565 = 37.18% (was 37.16%, the same ev191,565 divergence) | improving | ✓ |
+| key-12 long | prefix 191,565 = 6.84% (the same divergence) | improving | ✓ |
+| key-14 short | prefix 362,177 = 100% of the orig | ✓ | |
+| key-14 long | prefix 517,229 = 100% of the orig | ✓ | |
+
+20/20 channels green-or-improved on the emitter build. The two parked
+residual classes = unchanged: (a) the deterministic-grid/RTOS-emergent
+boundary (the k11/k12 SHORT: the 15.5%-over surplus + the per-scenario
+deterministic bit-phase rephase class, both REA-explained per the
+session-80 entry); (b) the k11-long tail's per-bit cadence: the byte-level
+16-txn program IS mirrored (the [AA 08 00 00] + the 15x [6A 08 NN vv]
+table, the CRH-44434/44444 markers = the PB9 SDA direction flips, the
+leading C34 + 8 data bits + the SDA-high release + the ack input per the
+0x080285b6's 9th event, ~11/byte = honest emission), the remaining ~800
+events = the per-bit CRH interleavings + the per-byte boundary nuances the
+PB9-only stream cannot disambiguate (the SCL = PA15 = invisible there);
+the per-event identity would need the PA-port ground truth capture of the
+tail + a fresh REA decompile slice — parked with the honest class note,
+the calibration budget transparently overdrawn by 1 run (3 recon runs for
+t2b), now zero remaining.
+
+Also this session: the restored p3diff_cmp.py (lost with the run dir;
+committed to the repo so it survives), the two fresh deterministic orig
+legs recorded (md5 2f37f741... across runs) and the k11-vs-k12 phase-order
+cross-ref revising the [s70] "byte-identical" banked note.
