@@ -6770,3 +6770,46 @@ cross-ref revising the [s70] "byte-identical" banked note.
   CK4 = r81ck4: 189,036 ev/189,036 ev, md5 a13cf875d72ce8c8184beead293fd383 BOTH SIDES byte-identical to the r80 bank. HELD.
   p3k6 = r81p3k6: 303,908/303,908 prefix = 100.00%. HELD.
 - Fresh decompiles archived: docs/rea/rea_fn_08026712_0802601e_r81.c (Ghidra 12.1.4 raw-arm, evidence ev_9994fa61cb26b84118c55d1aa7edc5b609c5354d1907dd1cab5b4e72e0a1b138).
+## Session 81 (cont. 2) — goal c4759a83 p2/t2a: the RTOS lattice REA'd fresh; the dwell/autorepeat ticker DECOMPILED
+
+- The fresh Ghidra decompile chain (the archive = docs/rea/rea_fn_0802d178_lattice_r81.c):
+  the main task (0x0802d178, the s69-era shape re-verified in the raw Thumb):
+  wait(~30)+topsta(+0x166)++ per inner, the eject flag +0x119 char, the
+  3 fn calls per pass, the 0x11 (17) outer housekeeping reset.
+  The task trio: 0x0801b664 (the 1-ms-spun EVENT WAITER with the every-8th
+  housekeeping incl. FUN_0801e1a0), 0x0801b704 (the 500ms twin),
+  0x08014dea (the 10ms monitor twin calling FUN_08024106 = the key scan).
+- FUN_08023fb0 = the OS delay (the h*0xe10+m*0x3c+s,frac packing; the
+  FUN_08023f4c loops) — NOT the pass tick.
+- **FUN_0801e1a0 = the AUTOREPEAT/DWELL TICKER decompiled fresh**: per
+  call (the every-500-of-the-1ms-task path): if the gate char +0x1f
+  clear: the +0x25 short++; the arm rule = (byte(+0x3b)+5)*2 <= +0x25
+  && +0x2f==0 -> arm, FUN_0801fc50(), FUN_08019d4c(*DAT_0801e9f8) (the
+  DISPATCH CALL, the mode-key filtered); and `if ((*DAT_0801e5cc & 7)
+  >> 2 != 0) *(int *)(ctx + 0x21) += 1;` = THE +0x21 hold-counter
+  writer found. The dispatch counter = NOT the 30-tick-pass-tied (the
+  ticker lives on the 1-ms task's beat); the +0x3b/+0x25/(+0x3b+5)*2
+  arm rule = the next decode target.
+- The dispatch = FUN_08019dcc = merged into FUN_08019d4c in the fresh
+  import; the README-verified control flow holds: every key branch =
+  func_0x08020c9e + the hold counter (u32 r5+0x21)++; keys 11/12 =
+  repeat-fire EVERY pass once >39; release tail = counter reset to 0.
+- The key-scan chain fresh: FUN_08024106 (per the 0x08014dea 10-ms
+  twin's tail call): the idle branch = FUN_08024606()+FUN_08024a1a(),
+  BOTH sub-dispatch (FUN_08019d4c, the "ghij"-filtered) AND both call
+  FUN_0801baa4(0x1e) = the 30-tick wait INLINE. the key scan itself =
+  FUN_080281a6 + the ADC readout FUN_080296ca (the (x+y+z+w)/4).
+- The step fn FUN_080201AA re-verified WAITLESS + inline-rendering
+  (the step + the 0x0801ab36/0x0801a7aa inline).
+- The peak-scan fn FUN_080203d0 (an RSSI-peak lane): the per-4s
+  counter at +0x3f, the step FUN_080201aa vs the backtrack+3-render +
+  step: CONFIRMS per-k counters = the firmware's native idiom.
+- FUN_0801cfd0 = the digit-row burst multiplexer (+17 pitch, the
+  local9>4 gate, the mode!='b'/'c' gate) — archived.
+- t2a NOT CLOSED: the pass/slice model can NOT yet be asserted with
+  certainty (the dispatch's 1-per-pass repeat vs 554 slices over 82
+  passes = a 6.75 avg = the CONFLICTING evidence pair: the recon's
+  7/pass quantizer matches 554 exactly; 1-pass-1-step would = 82.
+  The +0x21's cross-tick source = UNSAFE until the arm rule half (the
+  0x0801e1a0's (b+5)*2 <= counter rule) is decoded. NO C change made
+  — REA-first per the rules; the recon untouched and the gates hold.)
