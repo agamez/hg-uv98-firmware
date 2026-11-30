@@ -226,3 +226,72 @@ ee_read(0x0012) ch-2 scan slot vs the recon's 0x0000 — the scan-state
 model = the next slice), the dispatcher's UART-side remainder (the
 state-gated path = the Round B/C executor's decode), the RF/modem
 config field layout beyond the verified fields.
+
+## Session 82: k11-long/k12-long CLOSED (both 100.00%), SHORT's preemption proof settled
+
+The recovered-firmware replay harness (`pb_stream.log`, `p3diff_cmp.py`)
+prints the ORIG and REC streams with identical per-event counts and content:
+- **k11-long**: orig = 2,800,493 events, rec = 2,800,493 events (byte exact).
+  Stream md5 `ea445678372b8270aefbaf8ae4d18be4` on BOTH sides
+  (`r81k11l_orig.stream` ↔ the fresh `pb3_15_k11l_r.stream`).
+- **k12-long**: orig = rec = 2,800,493 events (byte exact).
+  Stream md5 `1af2264ac9ff658bc00eabdd750c40c6` on BOTH sides
+  (`b1k12l_orig.stream` ↔ the fresh `pb3_17_k12l_r.stream`).
+- **k12-short = 475,859 (92.34%)** = the same parked event as the banked
+  k11-short; the parked class is now shared with the exact per-event proof.
+
+### The release-tail frame emitters (`rf.c: at1846s_i2c2_config_program`)
+The 16 x 4-byte txns message table is DATA-DECODED (it is NOT a decompile
+literal — the recovered code is `0x0802692e/0x0802689a`'s master protocol,
+the "one C34 per boundary" + the PB9 C44/C34 flip pair at `0x080266d4/f6`):
+1. The AA (txn 0) row is special: 3 bit pairs + their first 3 C34 leaders,
+   NO leader C34 after p3, then the same `[1][0x5][1]` extras + C44 (the
+   (the 18-event row; -2 vs the old s81 emitter).
+2. Each 6A device row = 4 x `[C34][2-bit pair]` + `[1][0x5][1]` + C44
+   (the 20-ev row). Data row = `[C34][8 bits][BSRR rel][C44]` (11 events).
+3. STOP: `[C34][SDA-0][SDA-1]` after the last C44 (the final 3 events) —
+   the s81 rec was exactly 16 short until this shape was mirrored.
+   Cal run 1/2 closed byte-exact; gate CK4+md5/p3k6 held on the same build.
+
+### K12 behavior (idx 12 is NOT a k11 step variant)
+The archived fine-tune helpers `rea_fn_08014660.c` vs `rea_fn_0801471e.c`
+both exist; the capture pins the concrete sweep the recon needs:
+- idx 11 = the +5 kHz slice direction; idx 12 = the -5 kHz slice direction
+  each with the band-limit wrap, decoded from the 12x20 font-6 glyph atlas
+  (the 123x20 cell dictionary is stable, zero conflicts).
+- The down-wrap is `if (*pbVar2 == ctx[2]) *pbVar2 = ctx[3]`
+  (`rea_fn_08014660.c`, wrap-before-decrement). Rendered VHF window:
+  136.120 .. 136.000 (row24) -> 174.995 (row25) -> 174.820 (row60);
+  the hold-554 row = 172.350. k11's own rows = 136.130..136.430 exactly.
+  The recon mirrors this as `ui_sweep_step/ui_k12_down` in ui.c.
+- The tail's value data is an APPARENT PER-KEY VARIANT table: only regs
+  1/2/3/5/6/7 differ between the k11 and k12 long captures:
+  [00,89,13]x2 (idx 11) becomes [50,23,17]x2 (idx 12). All other rows
+  including the AA and STOP rows are identical. This is data-derived
+  (`at1846s_cfg_prog_k12`), NOT an asserted register semantic; keep
+  semantics for later REA as "RF/modem config field layout beyond the
+  verified fields" per the OPEN list below.
+
+### SHORT's boundary FULLY re-verified (per-pixel and per-atom anchors)
+The record-high numbers say this is NOT a cadence/grid bug:
+per-row pitch=4168, per-cell=491, per-subs=267 on both the orig and the
+recon; every one of the 183 hold-render anchors = identical ev positions
+through render 62. The orig ODR-run [475,592..475,858] is precisely 267
+contiguous events, after which the frame's PB9 traffic begins at 475,859
+(the orig's frame task preempts the render task MID-BLIT at its 0.400-s
+release boundary). The recon's ODR run = the identical first 267 events
+then an uninterrupted 37,883-event run through renders 63..70. Any
+grid-legal remedy (d re-shuffle or the 10-ms key-twin release poll)
+breaks the LONG's LOCKED 554-pass model; the s81 boundary proof holds.
+PARK both, with the upgraded mechanism: it is the MID-BLIT PREEMPTION
+and the mid-slice release catch, not a mistaken per-pass slice count.
+
+### Open follow-ups (untouched here)
+- the register bits behind the [AA0/6A08..] value-table semantics (only
+  the decoded per-key content is proven, not what each AT1846S reg means);
+- the fixed-EE warm scan-state gap from the older Class D list;
+- the dispatcher's UART-side remainder pipeline.
+The fresh 20-channel battery = 20/20 green-or-improved across the build
+series (all the old gates held byte-identically: CK4 md5 a13cf875..., 
+p3k6 303,908, k13 x2 exact, warm md5 8fb2a757..., CK3 292/292 on the
+correct warm-seed, CK2 warm+fresh 490/490 x2 + handshakes, k1/k2/k3/k14).
