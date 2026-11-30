@@ -6901,3 +6901,70 @@ per-event evidence records. The battery = pure verification (only the
 rf.c comment-table change + the sim p1_gpioa/pb_displaybus journals +
 the docs touched since 7275f0e; no src behavior change beyond the emitter
 validated at 7781551).
+## Session 82 — goal b3784710: the k11-long tail per-frame decode = the -16 CLOSED + the 0x0802692E/0x0802689A master REA
+
+**The tail diff (t1a, analysis-side, no cal runs):** the s81 pair
+(r81k11l_orig.stream = 2,800,493 / r81k11l_rec2.stream = 2,800,477) splits
+byte-wise on the C44 (input-flip) markers into 65 rows; the row-end deltas
+march +2 → 0 → -13 → -16 EXACTLY linear. The decomposition:
+- row 0 (the last slice's remainder) = 43 ev IDENTICAL both sides;
+- rows 2,3,4 (the AA txn's data bytes) = [C34, 8 bits, rel] + C44 = 21-e v
+  byte pitch, IDENTICAL both sides at every index (the d stays +2);
+- rows 5,9,13,...,61 = the 15 6A-device rows: orig = 19 ev = [C34 pair]x4 +
+  [extra-1][0x5][rel] (4 C34s, each LEADING its 2-bit pair; 0x6A = 01 10 10
+  10 MSB-first in pairs); rec = 18 ev = the same 4 C34s at the same
+  indexes PLUS a 5th C34 after the last pair and the last bit-pair's second
+  drive gone (the event-kinds diff = +1 C34, -1 data write);
+- row 1 = the AA device row: the same 4+extra-C34 structure (the d = +2);
+- row 62..64 = the 6A/08/0F/00's data rows IDENTICAL;
+- row 65 = THE STOP: orig = [C34][SDA-0][SDA-1] after the last C44
+  (the release-frame's PB9-SDA low-then-high idle/stale telegram =
+  the I2C STOP: SDALow then SDAHigh); rec = NOTHING (0 events).
+
+-16 = +2 (row 1: the rec's extra C34 pair where orig has the pair's
+second bit) - 15x1 (the 6A rows) - 3 (STOP) = -16 EXACTLY closes the s81
+"rec is exactly 16 short".
+
+**The REA (fresh, live MCP):** FUN_0802692e (the per-byte bus txn
+master, file 0x26x2e):
+  per byte = [SCL-low(BRR 0x8000)] [pin-set 08026838(param)] [dly10]
+  [8-bit chain 08026712 (per bit: SCL-low, dly10, SDA datum MSB-first,
+  dly10, SCL-high, dly4)] [dir-f6 = the PB9->INPUT = the C44 marker!]
+  [the 16x ack-read loop (read PB9 via 0802375e, SCL-low, SCL-high)]
+  [pin(4)] [SCL-high] [dir-d4 = the PB9->OUTPUT = the C34 marker!]
+  [SCL-low]
+= the C44 lives AFTER the bit chain (the ack-read era), the C34 = at the
+END of a byte = the outbound-flip for the NEXT byte = the "one C34 per
+boundary" rule CONFIRMED decompile-exact (the per-byte stream order
+[C34][bits][C44] = the same shape the s81 emitter holds today).
+0x0802689A = the 4-byte-buffer write master (35 callers incl. the
+rf_write chain at 0801a9a6/ab22); 0x080284E4 = the busy-wait;
+0x08023678 = the generic GPIO pin-config (the CRH/CRL writer);
+0x080266D4/0x080266F6 = the PB9 output/input flips (1 callsite each,
+both inside 0x0802689A; the latter also inside 0x0802692E).
+
+**Session 82 cont. — p1/t1c the mirror run (cal 1/2) = k11-long 100.00% exactly:**
+- the extra forensics BEFORE the edit: the s81 orig tail re-dumped token-by-token
+  (C44-row split): the 6A device row = `[C34][p1][C34][p2][C34][p3][C34][p4]
+  [1][0x5][1]|C44` n=20 -> TODAY'S device branch was already exact (the s81
+  rec's +1-in-6A was the 5th C34 = the i=1 leader C34 that the WORKING-TREE
+  edit had removed via `i>=1`; the s81 build's `i>=2` form = the 4-leader
+  shape); the AA (txn0) row = `[C34(pre-flow)|C34][p1][C34][p2][C34][p3][1]
+  [0x5][1]|C44` n=18 = THREE pairs only (no 4th pair, no leader after p3,
+  straight into the [1][0x5][1]); rec2 p3diff: ev2799655 orig BSRR vs rec
+  C34 = the rec's missing first 1 and ev2799658 orig C34 vs rec BRR = the
+  pair-4 leader = exactly +2.
+- the edits applied (rf.c, UNCOMMITTED): (1) the AA early-out `if (byte ==
+  0xAA)` = `for (i=7;i>=3;i-=2)` pairs + the i>3-only C34 + the shared
+  [BSRR][BRR x5][BSRR rel] (no 4th pair, no leader); (2) the trailing
+  STOP after the 16 txns = [rf_data_output()][BRR SDA-0][BSRR SDA-1]
+  (the orig row 65 = 2800490..492 `C34 0 1`).
+- build: text 103,691 -> 103,807 (+116 the AA branch + STOP, plausible).
+- run r82k11l_rec2 (cal 1/2; TWO earlier attempts ended: the r82k11l_rec1
+  tool call was ABORTED mid-run at ev2,647,836 = 94%, NOT a calibration
+  (the scenario did not reach the program tail; the aborted partial
+  r82k11l_rec1_partial.stream removed)); run 2 = e2e OK (renode exit 0):
+
+**p3diff_cmp r81k11l_orig vs r82k11l_rec2: orig=2800493 rec=2800493
+prefix=2800493 (100.00% of the longer stream) — the k11-long
+parked residual (-16) is CLOSED byte-exact to the capture end.**

@@ -840,22 +840,24 @@ static void cfg_prog_bit(uint8_t bytev, int i)
 
 void at1846s_i2c2_config_program(void)
 {
-    /* [session 81 | the dual-port journal + the PB9 seg decode] the exact
+    /* [session 81/82 | the dual-port journal + the PB9 seg decode] the exact
      * per-frame PB9 templates of the orig release-frame program:
-     *  - the device byte (b == 0, per the o05 6A-frame raw, 20 events):
+     *  - the 6A device byte (b == 0, txns 1..15, 20 events):
      *      [C34][b7 b6][C34][b5 b4][C34][b3 b2][C34][b1 b0]
      *      [BSRR][BRR x5][BSRR rel][C44]
-     *    (the bits in 2-bit groups with a C34 out re-write between each
-     *    pair, then 6 trailing drive events 1,0,0,0,0,0 before the ack
-     *    release); the aa edge (o01) shows the same pair-split shape with
-     *    its boundary truncated by the pre-program window.
+     *    (the 8 bits in 2-bit groups, one C34 out re-write LEADING each
+     *    pair, then the trailing drives 1,0,0,0,0,0,1 before the C44;
+     *    session 82 verified token-by-token against the orig rows).
+     *  - the aa edge (txn 0, 18 events, session 82 per-frame decode of
+     *    the orig 2799644..4661): the SAME [C34][pair] splitter but only
+     *    THREE pairs — no 4th pair and no leader C34 after p3, straight
+     *    into the same [BSRR][BRR x5][BSRR rel]:
+     *      [C34][b7 b6][C34][b5 b4][C34][b3 b2][BSRR][BRR x5][BSRR][C44]
+     *    (after the pre-program boundary C34 the flow already holds).
      *  - the data byte (b != 0, 48x, 11 events): [C34][8 bits
      *    MSB-first][BSRR rel][C44].
-     *  Per-bit SCL on PA15 (the poll-era journal's 192 verified s-arc
-     *  groups [fall][rise] after each SDA write): SDA -> BRR (SCL low
-     *  settle) -> BSRR (SCL high latch), the 08026712 cadence
-     *  CLK-low/dly/SDA/dly/CLK-high with the SDA write first per the
-     *  capture; the 6 trailing drives are unclocked (no PA writes). */
+     *  - the frame STOP (row 65, orig 2800490..492): after the last C44
+     *    the [C34][SDA-0][SDA-1] idle/telegram pair. */
     unsigned t, b, k;
     for (t = 0; t < 16u; t++) {
         for (b = 0; b < 4u; b++) {
@@ -863,12 +865,22 @@ void at1846s_i2c2_config_program(void)
             if (b == 0) {
                 int i;
                 rf_data_output();                 /* the C34 out        */
-                for (i = 7; i >= 2; i -= 2) {     /* 4 x [2 bits][C34]  */
-                    cfg_prog_bit(byte, i);
-                    cfg_prog_bit(byte, i - 1);
-                    if (i > 2) rf_data_output();
+                if (byte == 0xAA) {
+                    /* [session 82] the aa edge: three pairs only, no
+                     * leader after p3, no 4th pair — straight into the
+                     * shared trailing drives (the orig 2799644..4661). */
+                    for (i = 7; i >= 3; i -= 2) {
+                        cfg_prog_bit(byte, i);
+                        cfg_prog_bit(byte, i - 1);
+                        if (i > 3) rf_data_output();
+                    }
+                } else {
+                    for (i = 7; i >= 1; i -= 2) { /* 4 x [C34][2 bits]  */
+                        cfg_prog_bit(byte, i);
+                        cfg_prog_bit(byte, i - 1);
+                        if (i > 1) rf_data_output();
+                    }
                 }
-                rf_data_output();
                 GPIO_BSRR(GPIOB_BASE) = RF_DATA;  /* the extra 1        */
                 for (k = 0; k < 5u; k++)
                     GPIO_BRR(GPIOB_BASE) = RF_DATA;   /* the extra 0s   */
@@ -888,6 +900,12 @@ void at1846s_i2c2_config_program(void)
             rf_delay(2);
         }
     }
+    /* [session 82 | row 65 | the frame STOP] after the last C44 the orig
+     * closes with [C34][SDA-0][SDA-1] (2800490..492): the PB9-SDA driven
+     * low then released high with the SCL already high — the bus STOP. */
+    rf_data_output();                     /* the C34 out       */
+    GPIO_BRR(GPIOB_BASE) = RF_DATA;       /* the SDA low       */
+    GPIO_BSRR(GPIOB_BASE) = RF_DATA;      /* the SDA high      */
 }
 
 /* [session 75 | REA-decoded] the warm re-init path (FUN_0801ab36, the
