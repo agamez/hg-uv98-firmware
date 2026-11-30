@@ -1292,11 +1292,34 @@ static void rssi_refresh(void)
  * the MSB-first. The RSSI idle refresh is replaced by the scan while the
  * scan is on. */
 
-static uint8_t ui_scan;              /* the scan mode: 1 = the key-14 (the frame per slice), 2 = the key-11/12 UP sweep [REA-C: the shared enqueue case] */
+static uint8_t ui_scan;              /* the scan mode: 1 = the key-14 (the frame per slice), 2 = the key-11/12 sweep [REA-C: the shared enqueue case] */
 static uint16_t ui_scan_pass;        /* the passes since the scan start (the tick pacing) */
 static uint8_t ui_scan_end;          /* the key-11/12 release phases: 0 = the held, 1..2 = the deceleration slices, 3 = the end frame */
 static uint16_t ui_hold_pass;        /* [s78 | the raw-engine hold quantizer] the hold passes since the raw-gate entry */
 static uint8_t ui_hold_on;           /* the previous pass's raw-gate state (the fresh-hold phase reset) */
+
+/* [session 82 | REA-C: the k12 DOWN sweep] the orig rows: idx 12 = -5 kHz
+ * per slice with the band wrap AT the low limit (the value == 136000 ->
+ * NEXT step jumps to 174995, per func_08014660's wrap-before-decrement:
+ * if (*pbVar2 == *(iVar1 + 2)) { *pbVar2 = *(iVar1 + 3); }) — the vhf
+ * limits ctx[2]/ctx[3] = 136000/174995 per the decoded rows (the wrap
+ * window 39,000 kHz = the 5-kHz grid). func_0801471e = the idx-11 +5
+ * mirror (no wrap inside the captured range). The value table:
+ * k12s = b1k12s_orig rows 0..60: 136.120..136.000..(wrap)..174.820;
+ * k12l = b1k12l_orig row 554 = 172.350 (the hold 554). */
+static uint8_t ui_k12_down;          /* the k12 lane direction latch: 1 = the -5 sweep */
+
+static void ui_sweep_step(void)
+{
+    if (ui_k12_down != 0u) {
+        if (ui_freq == 136000u)
+            ui_freq = 174995u;
+        else
+            ui_freq -= 5u;
+    } else {
+        ui_freq += 5u;
+    }
+}
 
 /* [session 69 | the pacing calibration, BENCH-SUPERSEDED] the orig's
  * PB9 bit-bang pacing note: the tune slice = 0.0875 s wall measured
@@ -1357,7 +1380,7 @@ static void key11_frame_send(void)
      * release-frame register program (the 16 four-byte transactions) —
      * the fresh p3k11l_orig decode: the orig's tail = ONE matched poll
      * + this program (~850 events), not the second write-poll. */
-    at1846s_i2c2_config_program();
+    at1846s_i2c2_config_program(ui_k12_down);   /* [s82] the k12 down-lane = the (50,23,17)value-table variant */
 }
 
 
@@ -1655,6 +1678,7 @@ void ui_task(void *p_arg)
                              * window; wrap = TODO-[C]). */
                             ui_scan = 2u;
                             ui_scan_end = 0u;
+                            ui_k12_down = (key == 12u) ? 1u : 0u;   /* [s82 | REA-C: idx 11 = +5, idx 12 = -5 + the 136000->174995 wrap] */
                         } else if (key == 14u) {
                             /* [session 69 | DATA-DERIVED p3k14_orig] the
                              * key 14 = the SCAN start: the first 5 kHz step
@@ -1761,7 +1785,7 @@ void ui_task(void *p_arg)
             ui_hold_on = 1u;
             n = ((ui_hold_pass & 3u) == 3u) ? 6u : 7u;
             for (k = 0u; k < n; k++) {
-                ui_freq += 5u;
+                ui_sweep_step();          /* [s82 | the k11 +5 / k12 -5 + the wrap] */
                 key14_row_display();
             }
             ui_hold_pass++;
@@ -1777,7 +1801,7 @@ void ui_task(void *p_arg)
              * silent; the key-13 precedent). */
             if (ui_scan_end == 0u) {
                 ui_scan_end = 1u;
-                ui_freq += 5u;
+                ui_sweep_step();          /* [s82 | the drain slice = the same stride] */
                 key14_row_display();
             } else {
                 key11_frame_send();

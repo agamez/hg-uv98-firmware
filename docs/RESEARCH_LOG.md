@@ -6968,3 +6968,93 @@ both inside 0x0802689A; the latter also inside 0x0802692E).
 **p3diff_cmp r81k11l_orig vs r82k11l_rec2: orig=2800493 rec=2800493
 prefix=2800493 (100.00% of the longer stream) — the k11-long
 parked residual (-16) is CLOSED byte-exact to the capture end.**
+
+## Session 82 (cont. 2) — p2/t2a: the k12/k11 orig canvases DECODED per glyph = the DOWN sweep + the band wrap (NOT a phase order)
+
+**The decisive artifact**: b1k11s_orig vs b1k12s_orig (the same 477,705 lines,
+DIFFERENT md5) split at ev191,565 into 6,270 two-event windows, all of them
+the 0xEFBE/0x0000 pixel-pair swaps at IDENTICAL positions: the rendered
+12x20 freq-row glyph contents differ from slice 1 on; cadence/positions
+equal. The recon emits ONE byte-identical stream for both keys (b1k11s_rec
+md5 e3082ce... = b1k12s_rec) — the k12 lane = the k11 up-sweep shape.
+
+**The atlas (mechanical, zero conflicts)**: the row = 8 cells (x 22..106
+step 12, y 29..48), each = a 0x2A/0x2B window + 0x2C + 240 RGB565 pixels =
+fg 0xEFBE / bg 0x0000; the 36-byte column-major record (the recon's own
+display_blit_glyph_cell_12x20 bit rule) resolves 12 unique glyphs; the
+digits pinned by the k11l sweep arithmetic v(row)=136130+5*row: A=1 B=3
+C=6 D=. E=0 F=blank G=2 H=5 I=4 J=9 K=8 L=7.
+
+**The decoded sweeps** (the orig rows):
+- k11l: 136.130 +5/row .. 138.900 (555 rows: the press step + 554 hold
+  slices + no extra render).
+- k12s = b1k12s_orig (61 rows): 136.120, 136.115, ... 136.000 (row 24),
+  then WRAP 174.995 (row 25), 174.990, ... 174.820 (row 60).
+- k12l = b1k12l_orig (555 rows): the same down start; the wrap at 136.000;
+  continues past 174.820 to row 554 = 172.350. EVERY row decodes; the
+  wrap window = 39,000 kHz = (174.995 - 136.000 + 0.005 grid).
+- k11s (61 rows) = 136.130..136.430 = NO wrap inside the capture.
+
+**The decompile-cite**: docs/rea/rea_fn_08014660.c (the -5 path):
+`*char(iVar1+5) = ... -1; ... if (*pbVar2 == *(iVar1+2)) { [flag]
+[iVar1+5] = *(iVar1+3) % 5; *pbVar2 = *(iVar1+3); [goto END] }` =
+the value AT the limit ctx[2] JUMPS to the limit ctx[3] (the wrap), and
+`rea_fn_0801471e.c` = the mirrored +5 path with the `ctx[3] < v+5` clamp.
+The streams pin OUR label mapping: idx 11 = the up key (+5, 0801471e
+mechanic), idx 12 = the down key (-5 + the ctx2->ctx3 wrap, 08014660
+mechanic). So session-80's "content-equal phase-order" hypothesis =
+FALSIFIED at per-event level; the real difference = the direction + wrap.
+
+**The mirror plan (t2b)**: split the k11/k12 lane by a direction latch:
+idx 11 = += 5 (byte-identical), idx 12 = the wrapped -5 (the == 136000 ->
+174995 BEFORE decrement, per 08014660's wrap-before-decrement order); the
+release drain shares the same wrapped step. The k12s/k12l cal budgets =
+fresh (<=2 each); the k11s byte-unchanged gate = re-verified on the build.
+
+**Session 82 (cont. 3) — p2/t2b: the k12 mirror APPLIED + verified at the short channel:**
+- ui.c: the new `ui_k12_down` latch + `ui_sweep_step()` (the k11 += 5 /
+  k12 = the wrapped -5: `ui_freq == 136000 -> 174995` BEFORE the
+  decrement, per func_08014660's order; the limits = the decoded rows);
+  the press branch latches ui_k12_down = (key == 12u); the hold loop AND
+  the release drain step via ui_sweep_step(). The k14 + the other lanes
+  untouched; build text 103,807 -> 103,855 (+48).
+- r82k12s_rec2 = p3-key12-short-recon.resc (cal run 1/2 for the k12
+  slice; one MISFILED earlier run r82k12s_rec1 used the key-11 resc by
+  mistake and drove the k11 scenario — recorded honestly below):
+  **b1k12s_orig vs r82k12s_rec2: orig=477705 rec=515321
+  prefix=475859 (92.34%)** — EXACTLY the k11s banked park position:
+  the k12 short = the k11s-class kernel boundary (the release surplus),
+  the sweep content = byte-exact down to the same ev.
+- the gate (the misfiled run paid for itself): b1k11s_orig vs
+  r82k12s_rec1 (the key-11 scenario on THIS build) = prefix 475,859 =
+  THE SAME as the s81 banked k11s = the k11 lane byte-unchanged ✓; the
+  rec total 515,321 vs the s81's 515,305 = +16 = the p1 tail events
+  (the AA -2/6A +15/STOP +3 wait: the p1 net = +16) landing AFTER the
+  park point = harmless at the prefix.
+- the k11 slice budget accounting (honest): p1 spent r82k11l_rec2 +
+  the r82k12s_rec1 misfile (an extra k11s replay) = 2/2 consumed; the
+  k12 slice budget: 1/2 spent (r82k12s_rec2); the k12l run = 2/2.
+
+**Session 82 (cont. 4) — p2/t2b fin: the k12l 14-event tail residual DECODED = the per-key register-program value table:**
+- r82k12l_rec1 (cal 2/2): **b1k12l_orig vs r82k12l_rec1: orig=2800493
+  rec=2800493 prefix=2799739 (99.97%)** — the length = EXACTLY the orig',
+  14 single-event flips remain, then re-align; the gates on this build
+  (103,855): CK4 md5 a13cf875... BOTH + p3k6 303,908/303,908 = 100.00%
+  (both HELD on the sweep-mirror build).
+- the tail forensics (stream-only, no further runs): k12l-orig vs
+  k11l-orig in [2799643, end] = 66 C44 rows both; the per-row byte
+  decode: EXACTLY SIX value bytes differ — the regs 1/2/3/5/6/7:
+  (0x00,0x89,0x13)x2 (the k11) -> (0x50,0x23,0x17)x2 (the k12); the
+  AA row, the device bytes, the r=4/8..F bytes, the STOP = identical;
+  k12l-orig vs k12l-rec = the same 14 flips (the rec = the k11 table).
+- the mirror applied (data-decoded variant, the same class as the
+  at1846s_cfg_prog table itself): rf.c at1846s_cfg_prog_k12 + the
+  emitter arg `down` -> the table select; ui.c passes ui_k12_down;
+  build text 103,855 -> 103,947; the k11 table = byte-unchanged (the
+  k11 lanes re-verified fresh in p3 below).
+- the p2 verdict: (a) the LONG driver = the DOWN+wrap sweep + the
+  value-table variant = mirrored (decompile-cited 08014660/1471e
+  mechanics + the data-decoded tables); (b) the SHORT residual =
+  the same k11s-class kernel boundary at ev475,860 (the fresh
+  per-event evidence: r82k12s_rec2 = prefix 475,859 = the banked
+  k11s park exactly; the s81 t2b boundary proof applies verbatim).

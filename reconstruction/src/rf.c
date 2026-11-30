@@ -824,6 +824,24 @@ static const uint8_t at1846s_cfg_prog[16][4] = {
     { 0x6A, 0x08, 0x0F, 0x00 },
 };
 
+/* [session 82 | REA-decoded] the key-12 (the -5 sweep) variant value
+ * table: the DOWN channel's release-program dump = the k11 table with
+ * the regs 1/2/3/5/6/7 value bytes replaced — the k12-l caller's
+ * capture-decoded token rows: (1,2,3,5,6,7) = (0x50, 0x23, 0x17)x2 vs
+ * the k11's (0x00, 0x89, 0x13)x2; every other byte identical (the AA
+ * row, the 6A device bytes, the 0xFF/0x01 set, the STOP shape). */
+static const uint8_t at1846s_cfg_prog_k12[16][4] = {
+    { 0xAA, 0x08, 0x00, 0x00 },
+    { 0x6A, 0x08, 0x01, 0x50 }, { 0x6A, 0x08, 0x02, 0x23 },
+    { 0x6A, 0x08, 0x03, 0x17 }, { 0x6A, 0x08, 0x04, 0x00 },
+    { 0x6A, 0x08, 0x05, 0x50 }, { 0x6A, 0x08, 0x06, 0x23 },
+    { 0x6A, 0x08, 0x07, 0x17 }, { 0x6A, 0x08, 0x08, 0xFF },
+    { 0x6A, 0x08, 0x09, 0xFF }, { 0x6A, 0x08, 0x0A, 0xFF },
+    { 0x6A, 0x08, 0x0B, 0xFF }, { 0x6A, 0x08, 0x0C, 0x01 },
+    { 0x6A, 0x08, 0x0D, 0x00 }, { 0x6A, 0x08, 0x0E, 0x00 },
+    { 0x6A, 0x08, 0x0F, 0x00 },
+};
+
 /* [session 81] the per-bit writer of the program frames: the SDA write
  * (PB9) then the PA15 SCL low-settle (BRR) then the high-latch (BSRR)
  * per the journal's verified [fall][rise] group order. */
@@ -838,7 +856,7 @@ static void cfg_prog_bit(uint8_t bytev, int i)
     GPIO_BSRR(GPIOA_BASE) = RF_CLK;           /* the SCL high latch */
 }
 
-void at1846s_i2c2_config_program(void)
+void at1846s_i2c2_config_program(uint8_t down)
 {
     /* [session 81/82 | the dual-port journal + the PB9 seg decode] the exact
      * per-frame PB9 templates of the orig release-frame program:
@@ -859,9 +877,10 @@ void at1846s_i2c2_config_program(void)
      *  - the frame STOP (row 65, orig 2800490..492): after the last C44
      *    the [C34][SDA-0][SDA-1] idle/telegram pair. */
     unsigned t, b, k;
+    const uint8_t (*prog)[4] = down ? at1846s_cfg_prog_k12 : at1846s_cfg_prog;
     for (t = 0; t < 16u; t++) {
         for (b = 0; b < 4u; b++) {
-            uint8_t byte = at1846s_cfg_prog[t][b];
+            uint8_t byte = prog[t][b];
             if (b == 0) {
                 int i;
                 rf_data_output();                 /* the C34 out        */
