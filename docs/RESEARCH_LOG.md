@@ -6813,3 +6813,91 @@ cross-ref revising the [s70] "byte-identical" banked note.
   The +0x21's cross-tick source = UNSAFE until the arm rule half (the
   0x0801e1a0's (b+5)*2 <= counter rule) is decoded. NO C change made
   — REA-first per the rules; the recon untouched and the gates hold.)
+## Session 81 (cont. 3) — goal c4759a83 p2/t2a COMPLETE + t2b(b): the live ARM CENSUS closes the driver; the boundary proven per-event
+
+- The harness-side census (p3k11s-orig-census.resc = the probe-scenario, NOT staged per
+  the infra rule; the run = r81census_orig, the stream = run/r81census_orig.stream,
+  fresh-EE): the semantics = the canonical p3-key11-short-orig (the tag 2729 @6.0s, 0.4s
+  hold) + the ~20-ms state samples during/after the hold.
+- THE CONTEXT MAP (the flash literals -> the RAM): the dispatch ctx APP2 = 0x2000469c
+  (DAT_0801a380 = DAT_0801e2cc), so the +0x21 hold counter = 0x200046BD; the flag bank =
+  0x20005094 (DAT_0801a37c = DAT_0801e5cc; its bit2 = the ticker gate); the slot =
+  0x200050e8 (DAT_0801a390 = the sim's printed scr byte); the vtable = 0x08040aec.
+- THE CENSUS (T1..T20 = 20-ms beats, the ctx[13] = 0x200046BD):
+  T1..T4 = 9,18,27,36 (+9/20ms = 450/s POST-TAG pre-arm; the counter starts ~0 at the tag
+  - the PRE census = all-zero); T5 = 43 = the arm (the flag bank = 0x08 AT T5, the slices
+  START: L = 189,037 -> 198,942 = +9,905 ev ~= 2.1 slices); T5..T20 = +3/+4 per 20ms
+  (182-190/s); T20 = 100 (0.40 s). R-beats = the counter holds (~0/s idle; the flag clear).
+- THE SLICE ADJACENCY: the per-window L deltas = 17,178..18,808 ev = 3.65-4.0 x the
+  4,702-ev slice = the counter unit ~= 1 SLICE CYCLE in the armed state (the dispatch
+  fires the vtbl press per activation ~= 1 slice each).
+- THE UNIFORM MODEL (the conflict resolution): the arm = a CONSTANT ~86.7 ms window
+  (the counter >= 40 at the 450/s pre-arm rate; crossed in the 80-100 ms window per the
+  census) + a UNIFORM ~190/s free-run beat after it (the FUN_08014dea wait(0,0,0,10)+
+  FUN_08024106+dispatch loop with the FUN_080201aa delayless inline render: the slice
+  pitch = the loop period ~5.4 ms).
+  SHORT = 0.087 s + 0.313 s x 190/s = 58.1 slices (the channel = 59.2 measured) OK;
+  LONG = 0.087 + 2.913 x 190 = 553.5 (the channel = 554 MEASURED BYTE-EXACT, s78) OK;
+  the historical "6.17/pass SHORT vs 6.75/pass LONG" = the AVERAGING ARTIFACT of the
+  non-stationary per-pass mixing, NOT two cadences.
+- THE BOUNDARY PROOF (t2b, per-event + arithmetic): the recon engine = the per-pass
+  atom grid (the pass = 36.59 ms; the atom = 7/6 slices; the LONG = 554 = the byte-exact
+  zero-tolerance). The arm = 86.7 ms = 2.373 pass atoms = NON-INTEGER both in the atom
+  count and in the slice count (16.6 at the atom 7). The legal integer drops d (the
+  pass-atom = 7): d=7 -> the SHORT 61.4 (+2.2 vs 59.2 = the 3.7% residual) BUT the LONG
+  = 554-7 = 547 (the byte-verified 554 = BROKEN); d=14 -> the SHORT 54.4 (the
+  overcorrection -4.8) + the LONG 540 BROKEN. ANY subdivision = the non-decompile-derived
+  shaping (the recorded-fitting ban). THE ARM = THE TIME-BASED KERNEL STATE (the
+  self-pacing wait(10ms)-loop free-runner) = NOT EXPRESSIBLE ON the fixed atom grid at
+  the byte-exact LONG tolerance. THE SHORT SURPLUS'S REMAINDER = the kernel-runtime
+  boundary: the fresh decompiles (FUN_0801e1a0 = the arm ticker; the dispatch >39 = the
+  fire rule; FUN_08014dea/24106 = the wait(10)+fire free-runner; FUN_080201aa = the
+  delayless render) + the live census (the 9/20ms pre-arm -> >40 -> the 190/s beat) =
+  THE PER-EVENT EVIDENCE SET. The k11s/k12s channels = the parked classes (92.36%/
+  37.18%/6.84% = unchanged, no C change); the k11l/k12l 554/82 = the byte-exact gates
+  preserved.
+- t2a COMPLETE; t2b = the boundary proof branch (the criterion 3(b)) COMPLETE; the t2
+  slice's cal budget = 0 runs spent (no recon re-run needed: the engine UNCHANGED).
+  THE BUILD = 103,691 (the s81 emitter build; the CK4/p3k6 gates = green on it fresh).
+## Session 81 (cont. 4) — goal c4759a83 p2 COMPLETE + p3: the final battery on the s81 build (103,691) = 20/20 green-or-improved
+
+**p2/t2b = the boundary-proof branch (criterion 3(b)) COMPLETE** (the cont. 3
+entry's evidence set: the live arm census + the fresh decompiles + the
+arithmetic table d∈{7,14} against the LONG zero-tolerance; the t2 slice's
+calibration budget = 0 runs SPENT — no engine change = no p3k11s/k12s
+calibration runs required; the channels re-verified below as the battery).
+
+**p3 — the full battery (all fresh-EE, sequential, the r80 classes as the
+gate):**
+
+| # | channel | fresh r81 result | verdict |
+|---|---------|------------------|---------|
+| 1 | CK4 | 189,036/189,036 md5 a13cf875d72ce8c8184beead293fd383 both | ✓ (the fresh r81ck4 pair) |
+| 2 | p3k6 | 303,908/303,908 = 100.00% | ✓ (r81p3k6) |
+| 3 | key-13 short | 204,671/204,671 = 100.00% | ✓ (b1k13s) |
+| 4 | key-13 long | 204,671/204,671 = 100.00% | ✓ (b1k13l) |
+| 5 | warm pair | 168,979/168,979 md5 8fb2a757861d6ce2c0fd6d3ae21b4b21 BOTH | ✓ THE BANKED BYTES (b5warm; the k13 save leg per side + the warmboot leg no-rm) |
+| 6 | CK3 (warm) | 292/292 ALL IDENTICAL | ✓ (b5ck3_rec; the pins 0x08004f80/0x0800502c re-derived on 103,691 = UNCHANGED) |
+| 7 | CK2 warm matrix | 490/490 observables identical | ✓ (b5mx; the 1st orig-side run had a Renode UI "Machine paused." line spliced INTO the CK2CHK markers = a log artifact of that run, not the firmware; the clean re-run = 490/490) |
+| 8 | CK2 fresh matrix | 490/490 observables identical | ✓ (b4mx) |
+| 9 | CK2 handshake | prefix 189,037/189,037 = 100.00%; 1x $A00 each, content identical, zero faults | ✓ (b4a09; the 2nd "A00" grep hit = a coincidental hex substring in a Renode warning, not an event) |
+| 10 | key-1 | prefix 219,257 = 100% of the orig | ✓ (b3k1) |
+| 11 | key-2 short | prefix 226,683 = 100% of the orig | ✓ (b3k2s) |
+| 12 | key-2 long | prefix 219,257 (the known harness mislabel class) | ✓ (b3k2l) |
+| 13 | key-3 short | prefix 226,683 = 100% of the orig | ✓ (b3k3s) |
+| 14 | key-3 long | prefix 219,257 (the mislabel) | ✓ (b3k3l) |
+| 15 | key-11 short | prefix 475,859 = the banked prefix (the divergence ev475,860 unchanged; the rec = 515,305) | ✓ (b1k11s) |
+| 16 | key-11 long | prefix 2,799,654 = 99.97% = the s81 IMPROVEMENT (+6 events through the program head vs the r80's 2,799,648; the rec = 2,800,477 = exactly 16 short = the parked per-frame nuance) | ✓ IMPROVED (the t1c run-2 = the fresh on this build) |
+| 17 | key-12 short | prefix 191,565 | ✓ (b1k12s) |
+| 18 | key-12 long | prefix 191,565 | ✓ (b1k12l) |
+| 19 | key-14 short | prefix 362,177 = 100% of the orig | ✓ (b2k14s) |
+| 20 | key-14 long | prefix 517,229 = 100% of the orig | ✓ (b2k14l) |
+
+20/20 green-or-improved on the s81 build (103,691). The parked residual
+classes = (a) the k11/k12 SHORT kernel-boundary (the 9.2-slice arm window,
+proven per-event this session); (b) the k11/k12-long device-frame
+lead/extras nuance (the 16-event total); both REA-explained with the
+per-event evidence records. The battery = pure verification (only the
+rf.c comment-table change + the sim p1_gpioa/pb_displaybus journals +
+the docs touched since 7275f0e; no src behavior change beyond the emitter
+validated at 7781551).
