@@ -7120,3 +7120,37 @@ THE GOAL'S HEADLINE RESULTS:
   the k11s? no: +16) vs the b3-era banks = the p1 tail events landing
   after the park = harmless at the prefix; k1..k3/k14 = BYTE-IDENTICAL
   to the banked banks = zero drift.
+
+## Session 82 (cont. 7) — the SHORT-class park re-opened and RE-decoded per event: the +8 render-exact census, the s81 boundary proof CONFIRMED
+
+The re-open (the fresh toolkit): the k11s pair (b1k11s_orig vs the pb3_14
+fresh rec) row-render census (the 12x20 decoder, x==22 grouping, the
+render = 9 cells incl. the x108/y35 subs pair):
+- ORIG: 62 full row-renders (1 boot-time at ev172,640 + 61 hold slices,
+  the last = ev471,157..475,858 incl. its 9th cell), then at ev475,859
+  the END FRAME begins: the tail [475,859..477,705] = 1,850 events =
+  PURELY the end-frame poll bits (65 C44 rows, 113 C34, zero ODR draws).
+- REC: THE SAME first 5 render anchors (ev172,640/189,037/193,739/
+  198,441/203,143 = identical to the event), 70 full row-renders (one
+  boot + 69 hold slices), then the end frame (65 C44 = the same shape).
+- THE DIVERGENCE = the exact boundary: BOTH sides emit the last matching
+  pixel at ev475,858 (the orig's render 62's tail); at ev475,859 the
+  orig = BRR (the frame's first PB9 event) while the rec = ODR 022a
+  (render 63's first cell window) = the rec rendered 8 MORE full
+  row-renders (#63..#70) before its frame.
+
+**The adversarial parse**: the +8 = the harness's 0.400-s hold = 9.6
+dispatch pass-atoms: the recon (whose release observation = the
+per-pass key scan) quantizes the catch UP to the boundary after the
+0.4-s mark (the pass ~10) and emits that pass's full 7/6 burst chain;
+the orig (whose release era the s81 census measured at the free-runner
+slices 0.087 + 0.313 s x ~190/s) stops mid-arc at 61.
+
+**The boundary verdict re-affirmed (upgrade of the s81 t2b park):** any
+grid-legal remedy (the count cap, the d-partition re-shuffle, the
+early-release catch) forces the LONG's locked 554 (the 7,7,7,6
+partition = the verified exact match) or breaks the pass-aligned burst
+chain it depends on (the s81 d-table: d=7 -> LONG 547; d=14 -> 540).
+The 10-ms key-twin release catch (0x08014dea/08024110, REA-cited) would
+cut the LONG's own final pass bursts = the zero-tolerance gate FAILS.
+PARK STANDS, now with the render-exact +8 per-event record.
